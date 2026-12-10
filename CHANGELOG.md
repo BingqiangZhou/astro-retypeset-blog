@@ -24,8 +24,9 @@
 
 ### 快速获取本版本
 
+- 在模板仓库主页点击 **Use this template → Create a new repository** 一键建库；或
 - 直接下载本 Release 底部的 **`Source code (zip)`** 解压使用；或
 - 使用 Git 拉取本稳定版本：
   ```bash
-  git clone -b retypeset-zh-v1.0.0 --single-branch --depth 1 https://github.com/BingqiangZhou/bingqiangzhou.github.io.git my-blog
+  git clone -b v1.0.0 --depth 1 https://github.com/BingqiangZhou/astro-retypeset-blog.git my-blog
   ```

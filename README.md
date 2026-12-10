@@ -1,13 +1,13 @@
-# retypeset-zh
+# astro-retypeset-blog (`retypeset-zh`)
 
-[![Release](https://img.shields.io/github/v/release/BingqiangZhou/bingqiangzhou.github.io?label=retypeset-zh)](https://github.com/BingqiangZhou/bingqiangzhou.github.io/releases)
+[![Release](https://img.shields.io/github/v/release/BingqiangZhou/astro-retypeset-blog?label=release)](https://github.com/BingqiangZhou/astro-retypeset-blog/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
-一个基于 [Astro 7](https://astro.build/) 的极简中文个人博客主题，深度定制自 [astro-theme-retypeset](https://github.com/radishzzz/astro-theme-retypeset)。
+一个基于 [Astro 7](https://astro.build/) 的极简中文个人博客模板（主题名 `retypeset-zh`），深度定制自 [astro-theme-retypeset](https://github.com/radishzzz/astro-theme-retypeset)。
 
-本分支（`retypeset-zh`）为**纯净主题模板**，不含任何个人文章、配图与历史记录，可直接拉取并部署为你的个人博客。
+本仓库为**纯净模板仓库**，不含任何个人文章与历史图片，内置 2 篇示例文章、1 个示例合集与开箱即用的 GitHub Pages 自动部署工作流，可直接一键创建并部署为你的个人博客。
 
-> 在线效果预览：<https://bingqiangzhou.github.io/> · [版本发布（Releases）](https://github.com/BingqiangZhou/bingqiangzhou.github.io/releases) · [更新日志（CHANGELOG）](./CHANGELOG.md)
+> 在线效果预览：<https://bingqiangzhou.github.io/> · [版本发布（Releases）](https://github.com/BingqiangZhou/astro-retypeset-blog/releases) · [更新日志（CHANGELOG）](./CHANGELOG.md)
 
 ## 特性
 
@@ -24,39 +24,33 @@
 
 ### 1. 获取主题模板
 
-> **提示**：请使用以下方式**仅拉取 `retypeset-zh` 分支**，不要直接 Fork 主仓库（主仓库 `main` 分支包含作者的个人文章与大体积历史记录）。
+**方式一：点击 GitHub「Use this template」一键建库（最推荐）**
 
-**方式一：Git 单分支浅克隆（推荐）**
+1. 点击本仓库右上角的绿色按钮 **Use this template → Create a new repository**；
+2. 将新仓库命名为 `<你的用户名>.github.io`（或其他任意名称），创建后即可克隆到本地开始编辑：
+   ```bash
+   git clone https://github.com/<你的用户名>/<你的仓库名>.git
+   cd <你的仓库名>
+   ```
+
+**方式二：直接克隆或使用 degit 拉取**
 
 ```bash
-git clone -b retypeset-zh --single-branch --depth 1 https://github.com/BingqiangZhou/bingqiangzhou.github.io.git my-blog
+# 直接浅克隆
+git clone --depth 1 https://github.com/BingqiangZhou/astro-retypeset-blog.git my-blog
 cd my-blog
-```
 
-初始化为你自己的新 Git 仓库（Windows PowerShell 请将 `rm -rf .git` 替换为 `Remove-Item -Recurse -Force .git`）：
-
-```bash
-rm -rf .git
-git init -b main
-```
-
-**方式二：使用 degit 一键拉取（无需手动删 `.git`）**
-
-```bash
-npx degit BingqiangZhou/bingqiangzhou.github.io#retypeset-zh my-blog
-cd my-blog
-git init -b main
+# 或使用 degit（不含 .git 目录）
+npx degit BingqiangZhou/astro-retypeset-blog my-blog
 ```
 
 **方式三：从 Releases 下载稳定版本压缩包**
 
-前往 [GitHub Releases](https://github.com/BingqiangZhou/bingqiangzhou.github.io/releases) 下载最新版本的 **`Source code (zip)`** 解压使用，或按指定版本号浅克隆（如 `retypeset-zh-v1.0.0`）：
+前往 [GitHub Releases](https://github.com/BingqiangZhou/astro-retypeset-blog/releases) 下载最新版本的 **`Source code (zip)`** 解压使用，或按指定版本号浅克隆（如 `v1.0.0`）：
 
 ```bash
-git clone -b retypeset-zh-v1.0.0 --single-branch --depth 1 https://github.com/BingqiangZhou/bingqiangzhou.github.io.git my-blog
+git clone -b v1.0.0 --depth 1 https://github.com/BingqiangZhou/astro-retypeset-blog.git my-blog
 ```
-
-也可以在 GitHub 切换到 `retypeset-zh` 分支，点击 **Code → Download ZIP** 获取最新开发快照。
 
 ### 2. 安装依赖并本地预览
 

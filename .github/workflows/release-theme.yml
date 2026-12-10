@@ -3,15 +3,15 @@ name: Release retypeset-zh Theme
 on:
   push:
     tags:
-      - 'retypeset-zh-v*'
+      - 'v*'
 
 permissions:
   contents: write
 
 jobs:
   release:
-    # Guard so clones/forks in other repositories never trigger this release workflow
-    if: github.repository == 'BingqiangZhou/bingqiangzhou.github.io'
+    # Guard so repositories created from this template never trigger theme releases
+    if: github.repository == 'BingqiangZhou/astro-retypeset-blog'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout tagged commit
@@ -22,7 +22,7 @@ jobs:
         env:
           TAG_NAME: ${{ github.ref_name }}
         run: |
-          VERSION="${TAG_NAME#retypeset-zh-}"
+          VERSION="${TAG_NAME}"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
 
           VERSION="${VERSION}" node -e '
