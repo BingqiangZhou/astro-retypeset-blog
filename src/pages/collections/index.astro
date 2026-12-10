@@ -1,0 +1,69 @@
+---
+import Layout from '@/layouts/Layout.astro'
+import { ui } from '@/ui'
+import { getCollections } from '@/utils/collections'
+import { withBase } from '@/utils/page'
+
+const collections = await getCollections()
+const uniquePostCount = new Set(collections.flatMap(col => col.posts.map(p => p.id))).size
+
+function formatIsoDate(date: Date) {
+  return date.toISOString().split('T')[0]
+}
+---
+
+<Layout
+  postTitle={ui.collections}
+  postDescription="按主题与体裁整理的系列连载、课程笔记、深度拆解与持续记录合集"
+>
+  <!-- Decorative Line -->
+  <div class="uno-decorative-line" />
+
+  <!-- Summary Meta -->
+  <p class="mb-7.5 text-3.5 c-secondary/60 font-time lg:mb-9">
+    共 {collections.length} 个合集 · 收录 {uniquePostCount} 篇文章
+  </p>
+
+  <!-- Collections List -->
+  <ul>
+    {collections.map(collection => (
+      <li class="mb-7.5 lg:mb-10">
+        <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+          <h2 class="inline c-primary transition-colors">
+            <a
+              href={withBase(`/collections/${collection.slug}/`)}
+              class="lg:(text-4.5 font-medium) cjk:tracking-wide hover:(underline underline-offset-4)"
+            >
+              {collection.title}
+            </a>
+          </h2>
+          {collection.status === 'ongoing' && (
+            <span class="inline-block border border-secondary/30 rounded-full px-2 py-0.25 text-2.75 c-primary/90 leading-tight">
+              {ui.collectionOngoing}
+            </span>
+          )}
+        </div>
+
+        <div class="py-0.8 text-3.5 c-secondary/70 font-time">
+          <span>共 {collection.posts.length} 篇</span>
+          <span class="mx-1.5 c-secondary/40">·</span>
+          <span>{collection.totalMinutes} min</span>
+          <span class="mx-1.5 c-secondary/40">·</span>
+          <time datetime={formatIsoDate(collection.latestDate)}>
+            更新于 {formatIsoDate(collection.latestDate)}
+          </time>
+          {collection.status === 'completed' && (
+            <>
+              <span class="mx-1.5 c-secondary/40">·</span>
+              <span>{ui.collectionCompleted}</span>
+            </>
+          )}
+        </div>
+
+        <div class="heti mt-1.5 c-secondary/60 lg:mt-2.25">
+          <p>{collection.description}</p>
+        </div>
+      </li>
+    ))}
+  </ul>
+</Layout>

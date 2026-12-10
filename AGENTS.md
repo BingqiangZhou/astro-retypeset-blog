@@ -1,0 +1,62 @@
+# AGENTS.md
+
+Guidance for AI agents working in a blog repository built with the **retypeset-zh** theme.
+
+## Overview
+
+Single-language (`zh-CN`) static blog built on **Astro 7**, customized from
+**astro-theme-retypeset**. Package manager is **pnpm v10.33.0**; CI uses Node 22.
+Path alias `@/*` → `src/*`.
+
+Key Astro 7 configuration notes:
+- Markdown plugins are registered through `processor: unified({...})` from
+  `@astrojs/markdown-remark`.
+- `compressHTML: true` is pinned to preserve CJK inline whitespace behavior.
+- `astro.config.ts` scrubs any machine-level `BASE_URL` env var before Vite reads it.
+- `trailingSlash: 'always'` is deliberate; do not change it.
+- `katex` stays on `0.16.x` (`rehype-katex@7` peer) and `typescript` on `6.0.x`.
+
+## Commands
+
+```bash
+pnpm dev              # astro check + dev server (type errors block startup)
+pnpm build            # astro check + astro build + LQIP image optimization
+pnpm preview          # preview production build locally (includes Pagefind index)
+pnpm new-post <name>  # scaffold a post in src/content/posts/
+pnpm format-posts     # fix CJK punctuation/spacing across src/content/**/*.md
+pnpm lint             # ESLint (antfu config with Astro + UnoCSS)
+pnpm lint:fix         # ESLint with auto-fix
+```
+
+Both `pnpm dev` and `pnpm build` run `astro check`. A pre-commit hook runs
+`eslint --fix` (via `lint-staged`) on `*.{js,mjs,ts,astro}`.
+
+## Architecture
+
+- `src/config.ts` — site metadata, oklch light/dark colors, global toggles, SEO verification, footer.
+- `src/content.config.ts` — Zod schemas for `posts`, `collections`, and `about`.
+- `astro.config.ts` — UnoCSS (Wind3), Sitemap, Pagefind, Shiki, and Remark/Rehype pipeline.
+- `src/ui.ts` — all Chinese UI strings.
+- `src/pages/index.astro` & `src/pages/home-feed/[page].json.ts` — server-renders the first 30
+  regular posts (`HOME_INITIAL`) and streams remaining chunks (`HOME_CHUNK = 30`) on scroll.
+- **Do not add static `transition:name` to list items (`PostItem.astro` / `PostList.astro`)**:
+  `ListTransition.astro` tags only the active row dynamically at runtime to avoid HTML bloat.
+
+## Content conventions
+
+- **Posts (`src/content/posts/*.md`)**:
+  - Required frontmatter: `title`, `published` (`YYYY-MM-DD`), `description` (`1~300` chars, plain text).
+  - Optional frontmatter: `updated`, `tags`, `collection`, `collectionOrder`, `draft`, `pin` (`0-99`), `toc`, `abbrlink` (lowercase alphanumeric + hyphens).
+  - Do not put an H1 (`# title`) in the post body; frontmatter `title` renders as `<h1>`.
+- **Collections (`src/content/collections/<slug>.md`)**:
+  - Filename slug must match `/^[a-z0-9-]+$/`.
+  - Frontmatter: `title`, `description`, `status` (`ongoing` | `completed`), `sort` (`asc` | `desc`), `numbered`, `startFromZero`, `pin`.
+  - Posts referencing a non-existent collection will fail the build intentionally.
+- **Images**: Store static post images under `public/assets/images/` (WebP recommended).
+  `pnpm build` runs `scripts/apply-lqip.ts` to maintain `src/assets/lqip-map.json`.
+
+## Troubleshooting
+
+- `.astro/data-store.json` caches rendered markdown across builds. If rendered content looks stale
+  after config changes, remove `.astro/` and rebuild.
+- `dist/` is generated output; never edit it by hand.

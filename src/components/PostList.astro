@@ -1,0 +1,17 @@
+---
+import type { Post } from '@/types'
+import PostItem from '@/components/PostItem.astro'
+import { isHomePage } from '@/utils/page'
+
+export interface Props {
+  posts: Post[]
+  pinned?: boolean
+}
+
+const { posts, pinned = false } = Astro.props
+const isHome = isHomePage(Astro.url.pathname)
+---
+
+<ul>
+  {posts.map(post => <PostItem post={post} isHome={isHome} pinned={pinned} />)}
+</ul>

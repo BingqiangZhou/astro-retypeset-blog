@@ -1,0 +1,74 @@
+---
+title: 写作、合集与部署指南
+published: 2026-01-02
+description: 介绍如何新建文章、配置 Frontmatter、创建文章合集、格式化中英文间距以及部署到 GitHub Pages。
+tags:
+  - 示例
+  - 使用指南
+collection: getting-started
+collectionOrder: 2
+toc: true
+abbrlink: writing-guide
+---
+
+本文配合《欢迎使用 retypeset-zh：排版与扩展语法演示》组成示例合集，你可以在页面顶部与底部体验合集目录与上下篇跳转效果。
+
+## 新建文章
+
+所有文章存放在 `src/content/posts/` 目录下，推荐使用内置脚手架命令创建：
+
+```bash
+pnpm new-post my-first-post
+```
+
+Frontmatter 常用字段说明：
+
+- `title`（必填）：文章标题，将渲染为页面 `<h1>`，因此**正文不要再写一级标题 `#`**
+- `published`（必填）：发布日期，格式 `YYYY-MM-DD`
+- `description`（必填）：一句话摘要，长度限制 `1~300` 字符，用于列表预览、SEO 与 OG 卡片
+- `tags`（可选）：标签数组，会自动聚合到搜索页与 `/tags/<标签>/`
+- `abbrlink`（可选）：自定义文章 URL 路径（仅限小写字母、数字和连字符）
+- `pin`（可选）：首页置顶权重（`0~99`，越大越靠前）
+- `draft`（可选）：设为 `true` 时仅在本地开发模式可见，生产构建自动忽略
+- `toc`（可选）：是否显示文章目录，默认跟随 `src/config.ts`
+
+---
+
+## 组织合集（Collections）
+
+合集用于将多篇相关文章整理为连载或专题：
+
+1. 在 `src/content/collections/` 下新建 `<slug>.md`（文件名仅限小写字母、数字和连字符），例如 `my-series.md`：
+
+```yaml
+---
+title: 我的专栏
+description: 合集简介（不超过 300 字）
+status: ongoing     # ongoing（更新中）| completed（已完结）
+sort: asc           # asc | desc
+numbered: true      # 是否显示章节编号
+startFromZero: false
+pin: 0              # 合集页置顶权重（0-99）
+---
+```
+
+2. 在归属文章的 Frontmatter 中加入 `collection: my-series`（可选填 `collectionOrder: 1` 指定固定章节序号）。
+
+---
+
+## 图片与排版工具
+
+- **静态图片**：建议放在 `public/assets/images/` 下并转为 WebP 格式；执行 `pnpm build` 时会自动运行 `pnpm apply-lqip` 生成模糊占位数据。
+- **中英文间距格式化**：运行 `pnpm format-posts` 可一键修正全部文章的中英文标点与空格（脚本会自动保护链接 URL 不被破坏）。
+
+---
+
+## 清理示例并开始使用
+
+当你熟悉上述用法后，可以直接删除以下示例文件：
+
+- `src/content/posts/hello-world.md`
+- `src/content/posts/writing-guide.md`
+- `src/content/collections/getting-started.md`
+
+然后修改 `src/config.ts` 和 `src/content/about/about.md`，推送到自己的 GitHub 仓库即可完成部署。

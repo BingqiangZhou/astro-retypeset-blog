@@ -1,0 +1,109 @@
+---
+import type { CollectionEntry } from 'astro:content'
+import { getCollection, render } from 'astro:content'
+import PostDate from '@/components/PostDate.astro'
+import TagList from '@/components/TagList.astro'
+import BackToTopFloat from '@/components/Widgets/BackToTopFloat.astro'
+import CollectionNav from '@/components/Widgets/CollectionNav.astro'
+import TOC from '@/components/Widgets/TOC.astro'
+import Layout from '@/layouts/Layout.astro'
+import { getPostCollectionContexts } from '@/utils/collections'
+import { checkPostSlugDuplication } from '@/utils/content'
+import { getPostDescription } from '@/utils/description'
+
+export async function getStaticPaths() {
+  const posts: CollectionEntry<'posts'>[] = await getCollection('posts')
+
+  // Check if there are duplicate post slugs
+  const duplicates = await checkPostSlugDuplication(posts)
+  if (duplicates.length > 0) {
+    throw new Error(`Duplicate post slugs:\n${duplicates.join('\n')}`)
+  }
+
+  return posts
+    // Show drafts in dev mode only
+    .filter(post => import.meta.env.DEV || !post.data.draft)
+    .map(post => ({
+      params: { slug: post.data.abbrlink || post.id },
+      props: { post },
+    }))
+}
+
+interface Props {
+  post: CollectionEntry<'posts'>
+}
+
+const { post } = Astro.props
+const slug = post.data.abbrlink || post.id
+const description = getPostDescription(post, 'meta')
+const { Content, headings, remarkPluginFrontmatter } = await render(post)
+const hasToc = Boolean(post.data.toc) && headings.some(h => h.depth >= 2 && h.depth <= 4)
+const collectionContexts = await getPostCollectionContexts(post.id)
+---
+
+<Layout
+  postTitle={post.data.title}
+  postDescription={description}
+  postSlug={post.id}
+  hasMath={Boolean(remarkPluginFrontmatter.hasMath)}
+>
+  <article
+    class="heti"
+    data-pagefind-body
+  >
+    <!-- Pagefind filters: type separates posts from other pages, tag powers the search page chips -->
+    <meta data-pagefind-filter="type[content]" content="post" />
+    {post.data.tags?.map(tag => (
+      <meta data-pagefind-filter="tag[content]" content={tag} />
+    ))}
+    <div class="relative">
+      <!-- Title -->
+      <h1 id="post-title-top" class="post-title" data-pagefind-meta="title">
+        <span
+          transition:name={`post-${slug}`}
+          data-disable-theme-toggle-transition
+        >
+          {post.data.title}
+        </span>
+      </h1>
+    </div>
+
+    <!-- Date -->
+    <div
+      id="post-date"
+      class:list={[
+        'block c-primary font-time',
+        collectionContexts.length > 0 ? 'mb-4' : 'mb-10',
+      ]}
+      transition:name={`time-${slug}`}
+      data-disable-theme-toggle-transition
+      data-pagefind-ignore
+      data-pagefind-meta={`date:${post.data.published.toISOString().split('T')[0]}`}
+      data-pagefind-sort={`date:${post.data.published.toISOString().split('T')[0]}`}
+    >
+      <PostDate
+        date={post.data.published}
+        updatedDate={post.data.updated}
+        minutes={remarkPluginFrontmatter.minutes}
+      />
+    </div>
+    <!-- Collection Banner -->
+    {collectionContexts.length > 0 && <CollectionNav contexts={collectionContexts} variant="banner" />}
+    <!-- TOC -->
+    {post.data.toc && <TOC headings={headings} postTitle={post.data.title} slug={slug} />}
+    <!-- Content -->
+    <div id="post-content">
+      <Content />
+      <!-- Copyright -->
+      <div id="post-copyright" />
+      <!-- Collection Navigation -->
+      {collectionContexts.length > 0 && <CollectionNav contexts={collectionContexts} variant="footer" />}
+      <!-- Tag List -->
+      {post.data.tags?.length > 0 && (
+        <div class="mt-12.6 uno-decorative-line" />
+        <TagList tags={post.data.tags} />
+      )}
+    </div>
+  </article>
+  <BackToTopFloat hasToc={hasToc} />
+</Layout>

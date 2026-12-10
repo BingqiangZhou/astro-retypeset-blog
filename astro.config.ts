@@ -1,0 +1,103 @@
+import process from 'node:process'
+import { unified } from '@astrojs/markdown-remark'
+import sitemap from '@astrojs/sitemap'
+import pagefind from 'astro-pagefind'
+import { defineConfig } from 'astro/config'
+import rehypeKatex from 'rehype-katex'
+import rehypeMermaid from 'rehype-mermaid'
+import rehypeSlug from 'rehype-slug'
+import remarkDirective from 'remark-directive'
+import remarkMath from 'remark-math'
+import UnoCSS from 'unocss/astro'
+import { base, themeConfig } from './src/config'
+import { rehypeCodeCopyButton } from './src/plugins/rehype-code-copy-button.mjs'
+import { rehypeExternalLinks } from './src/plugins/rehype-external-links.mjs'
+import { rehypeHeadingAnchor } from './src/plugins/rehype-heading-anchor.mjs'
+import { rehypeImageProcessor } from './src/plugins/rehype-image-processor.mjs'
+import { rehypeKatexCjkWarning } from './src/plugins/rehype-katex-cjk-warning.mjs'
+import { remarkContainerDirectives } from './src/plugins/remark-container-directives.mjs'
+import { remarkReadingTime } from './src/plugins/remark-reading-time.mjs'
+import { remarkTextDirectives } from './src/plugins/remark-text-directives.mjs'
+
+const { url: site } = themeConfig.site
+
+// Vite reserves BASE_URL for the site base path; a machine-level BASE_URL env
+// var (e.g. an API endpoint) leaks into import.meta.env.BASE_URL and breaks
+// pagefind's bundle path on local builds — scrub it before Vite reads env.
+delete process.env.BASE_URL
+
+export default defineConfig({
+  site,
+  base,
+  trailingSlash: 'always', // Not recommended to change
+  // Tag index merged into the search page (individual /tags/[tag]/ pages remain)
+  redirects: {
+    '/tags/': `${base}/search/`,
+  },
+  // Astro 7 defaults to 'jsx' mode which collapses whitespace between inline
+  // elements — keep legacy whitespace handling for CJK typography
+  compressHTML: true,
+  prefetch: {
+    prefetchAll: true,
+    defaultStrategy: 'hover', // hover, tap, viewport, load
+  },
+  integrations: [
+    UnoCSS({
+      injectReset: true,
+    }),
+    sitemap(),
+    pagefind(),
+  ],
+  markdown: {
+    processor: unified({
+      remarkPlugins: [
+        remarkDirective,
+        remarkTextDirectives,
+        remarkMath,
+        remarkContainerDirectives,
+        remarkReadingTime,
+      ],
+      rehypePlugins: [
+        rehypeKatex,
+        rehypeKatexCjkWarning,
+        [rehypeMermaid, { strategy: 'pre-mermaid' }],
+        rehypeSlug,
+        rehypeHeadingAnchor,
+        rehypeImageProcessor,
+        [rehypeExternalLinks, { site }],
+        rehypeCodeCopyButton,
+      ],
+    }),
+    syntaxHighlight: {
+      type: 'shiki',
+      excludeLangs: ['mermaid'],
+    },
+    shikiConfig: {
+      // Available themes: https://shiki.style/themes
+      themes: {
+        light: 'github-light',
+        dark: 'github-dark',
+      },
+    },
+  },
+  vite: {
+    plugins: [
+      {
+        name: 'prefix-font-urls-with-base',
+        transform(code, id) {
+          if (!id.split('?')[0].endsWith('src/styles/font.css')) {
+            return null
+          }
+
+          return code.replace(/url\(\s*(['"]?)\/fonts\//g, `url($1${base}/fonts/`)
+        },
+      },
+    ],
+    build: {
+      chunkSizeWarningLimit: 700,
+    },
+  },
+  devToolbar: {
+    enabled: false,
+  },
+})

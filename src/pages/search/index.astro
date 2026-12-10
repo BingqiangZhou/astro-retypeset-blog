@@ -1,0 +1,366 @@
+---
+import SearchIcon from '@/assets/icons/search-icon.svg'
+import TagList from '@/components/TagList.astro'
+import Layout from '@/layouts/Layout.astro'
+import { ui } from '@/ui'
+import { getAllTags } from '@/utils/content'
+
+const allTags = await getAllTags()
+---
+
+<Layout>
+  <!-- Decorative Line -->
+  <div class="uno-decorative-line" />
+  <!-- Search Section -->
+  <div
+    id="search-root"
+    class="mb-12"
+    data-msg-searching={ui.searchSearching}
+    data-msg-no-results={ui.searchNoResults}
+    data-msg-result-count={ui.searchResultCount}
+    data-msg-index-missing={ui.searchIndexMissing}
+  >
+    {/* Search Input */}
+    <div class="relative mb-7">
+      <SearchIcon
+        aria-hidden="true"
+        class="pointer-events-none absolute left-3.4 top-1/2 aspect-square w-4.2 translate-y--50% c-secondary/60"
+        fill="currentColor"
+      />
+      <input
+        id="search-input"
+        type="search"
+        placeholder={ui.searchPlaceholder}
+        autocomplete="off"
+        autocapitalize="off"
+        enterkeyhint="search"
+        class="w-full uno-round-border bg-secondary/5 py-2.5 pl-10 pr-4 text-4 outline-none transition-colors duration-300 ease-out focus:border-secondary/40 placeholder:c-secondary/50"
+      />
+    </div>
+    {/* Tag filter chips: plain links without JS, toggled as filters with JS */}
+    <div id="search-tags">
+      <TagList tags={allTags} filterable />
+    </div>
+    {/* Search Status */}
+    <div id="search-status" class="hidden text-3.5 c-secondary/60 font-time" />
+    {/* Search Results */}
+    <ul id="search-results" class="mt-4" />
+    {/* Auto-load Sentinel */}
+    <div id="search-sentinel" class="h-1" aria-hidden="true" />
+    {/* Result item template, cloned by the script below */}
+    <template id="search-result-template">
+      <li class="mb-5.5">
+        <h3 class="inline transition-colors hover:c-primary">
+          <a class="cjk:tracking-wide" />
+        </h3>
+        <div class="py-0.8 text-3.5 c-secondary/60 font-time" data-result-date />
+        <div class="mt-1.5 text-3.5 c-secondary/60" data-result-excerpt />
+      </li>
+    </template>
+  </div>
+</Layout>
+
+<script>
+import { withBase } from '@/utils/page'
+
+interface PagefindSearchData {
+  url: string
+  excerpt: string
+  meta: { title?: string, date?: string }
+}
+
+interface PagefindSearchResult {
+  data: () => Promise<PagefindSearchData>
+}
+
+interface PagefindSearchResponse {
+  results: PagefindSearchResult[]
+}
+
+interface PagefindSearchOptions {
+  filters?: Record<string, string>
+  sort?: Record<string, 'asc' | 'desc'>
+}
+
+interface PagefindModule {
+  // A null query lists every page matching the filters (browse mode)
+  search: (query: string | null, options?: PagefindSearchOptions) => Promise<PagefindSearchResponse>
+  options?: (options: Record<string, unknown>) => Promise<void>
+}
+
+const PAGE_SIZE = 10
+const DEBOUNCE_MS = 200
+
+// Served from the built output, so it is unavailable in dev before the first build
+const pagefindUrl = withBase('/pagefind/pagefind.js')
+
+let pagefindPromise: Promise<PagefindModule | null> | null = null
+let searchToken = 0
+let debounceTimer: ReturnType<typeof setTimeout> | undefined
+let activeObserver: IntersectionObserver | undefined
+
+function loadPagefind() {
+  if (!pagefindPromise) {
+    pagefindPromise = import(/* @vite-ignore */ pagefindUrl)
+      .then(async (pagefind: PagefindModule) => {
+        try {
+          await pagefind.options?.({ excerptLength: 24 })
+        }
+        catch {
+          // excerptLength tuning is optional and may be unsupported
+        }
+        return pagefind
+      })
+      .catch(() => null)
+  }
+  return pagefindPromise
+}
+
+function cleanupSearch() {
+  clearTimeout(debounceTimer)
+  debounceTimer = undefined
+  activeObserver?.disconnect()
+  activeObserver = undefined
+  searchToken++
+}
+
+function initSearch() {
+  cleanupSearch()
+
+  const root = document.getElementById('search-root')
+  const input = document.getElementById('search-input') as HTMLInputElement | null
+  const statusEl = document.getElementById('search-status')
+  const listEl = document.getElementById('search-results')
+  const template = document.getElementById('search-result-template') as HTMLTemplateElement | null
+  const sentinel = document.getElementById('search-sentinel')
+  const tagsRoot = document.getElementById('search-tags')
+  if (!root || !input || !statusEl || !listEl || !template || !sentinel || !tagsRoot) {
+    return
+  }
+
+  const { msgSearching, msgNoResults, msgResultCount, msgIndexMissing } = root.dataset
+  const chipConfig = tagsRoot.querySelector<HTMLElement>('[data-active-class]')
+  const activeClasses = (chipConfig?.dataset.activeClass ?? '').split(' ').filter(Boolean)
+  const inactiveClasses = (chipConfig?.dataset.inactiveClass ?? '').split(' ').filter(Boolean)
+  const chips = Array.from(tagsRoot.querySelectorAll<HTMLAnchorElement>('a[data-tag]'))
+
+  let activeTag = ''
+  let currentResults: PagefindSearchResult[] = []
+  let currentBrowse = false
+  let shownCount = 0
+  let loadingMore = false
+
+  // Auto-load the next batch when the sentinel scrolls into view
+  const moreObserver = 'IntersectionObserver' in window
+    ? new IntersectionObserver((entries) => {
+        if (entries.some(entry => entry.isIntersecting)) {
+          // The callback only fires after init, so the forward reference is safe
+          // eslint-disable-next-line ts/no-use-before-define
+          void loadMore()
+        }
+      }, { rootMargin: '0px 0px 33% 0px' })
+    : undefined
+  activeObserver = moreObserver
+
+  // disconnect + observe forces a fresh intersection check; without it the
+  // observer never re-fires while the sentinel stays in view after appends
+  const syncObserver = () => {
+    moreObserver?.disconnect()
+    if (currentResults.length - shownCount > 0) {
+      moreObserver?.observe(sentinel)
+    }
+  }
+
+  const setStatus = (text: string) => {
+    statusEl.textContent = text
+    statusEl.classList.remove('hidden')
+  }
+
+  const resetOutput = () => {
+    currentResults = []
+    shownCount = 0
+    listEl.replaceChildren()
+    syncObserver()
+  }
+
+  const renderResult = (data: PagefindSearchData) => {
+    const item = template.content.firstElementChild?.cloneNode(true) as HTMLLIElement
+    const link = item.querySelector('a')
+    if (link) {
+      link.href = data.url
+      link.textContent = data.meta.title || data.url
+    }
+    const dateEl = item.querySelector<HTMLElement>('[data-result-date]')
+    if (dateEl) {
+      if (data.meta.date) {
+        dateEl.textContent = data.meta.date
+      }
+      else {
+        dateEl.classList.add('hidden')
+      }
+    }
+    const excerptEl = item.querySelector<HTMLElement>('[data-result-excerpt]')
+    if (excerptEl) {
+      // Browse mode (no keyword) has no meaningful excerpt, so show title + date only
+      if (currentBrowse) {
+        excerptEl.classList.add('hidden')
+      }
+      else {
+        // Pagefind excerpts are sanitized and only contain <mark> tags
+        excerptEl.innerHTML = data.excerpt
+      }
+    }
+    return item
+  }
+
+  const renderChips = () => {
+    for (const chip of chips) {
+      const isActive = chip.dataset.tag === activeTag
+      chip.classList.remove(...(isActive ? inactiveClasses : activeClasses))
+      chip.classList.add(...(isActive ? activeClasses : inactiveClasses))
+      if (isActive) {
+        chip.setAttribute('aria-current', 'true')
+      }
+      else {
+        chip.removeAttribute('aria-current')
+      }
+    }
+  }
+
+  // Keep ?q= & ?tag= in the address bar so a filtered view can be shared / reloaded
+  const syncUrl = () => {
+    const params = new URLSearchParams()
+    const query = input.value.trim()
+    if (query) {
+      params.set('q', query)
+    }
+    if (activeTag) {
+      params.set('tag', activeTag)
+    }
+    const qs = params.toString()
+    history.replaceState(history.state, '', `${location.pathname}${qs ? `?${qs}` : ''}${location.hash}`)
+  }
+
+  const runSearch = async () => {
+    const token = ++searchToken
+    const query = input.value.trim()
+    const browse = !query
+
+    const pagefind = await loadPagefind()
+    if (token !== searchToken) {
+      return
+    }
+
+    if (!pagefind) {
+      resetOutput()
+      setStatus(msgIndexMissing ?? '')
+      return
+    }
+
+    setStatus(msgSearching ?? '')
+
+    // Keyword search covers every indexed page; browse mode lists posts only
+    const filters: Record<string, string> = {}
+    if (activeTag) {
+      filters.tag = activeTag
+    }
+    else if (browse) {
+      filters.type = 'post'
+    }
+    const hasFilters = Object.keys(filters).length > 0
+
+    const search = browse
+      ? await pagefind.search(null, { filters, sort: { date: 'desc' } })
+      : await pagefind.search(query, hasFilters ? { filters } : undefined)
+    if (token !== searchToken) {
+      return
+    }
+
+    if (search.results.length === 0) {
+      resetOutput()
+      setStatus(msgNoResults ?? '')
+      return
+    }
+
+    setStatus((msgResultCount ?? '').replace('{n}', String(search.results.length)))
+
+    currentResults = search.results
+    currentBrowse = browse
+    shownCount = 0
+
+    const firstPage = await Promise.all(
+      currentResults.slice(0, PAGE_SIZE).map(result => result.data()),
+    )
+    if (token !== searchToken) {
+      return
+    }
+
+    shownCount = firstPage.length
+    listEl.replaceChildren(...firstPage.map(renderResult))
+    syncObserver()
+  }
+
+  input.addEventListener('input', () => {
+    clearTimeout(debounceTimer)
+    debounceTimer = setTimeout(() => {
+      syncUrl()
+      void runSearch()
+    }, DEBOUNCE_MS)
+  })
+
+  tagsRoot.addEventListener('click', (event) => {
+    const chip = (event.target as Element).closest<HTMLAnchorElement>('a[data-tag]')
+    // Let modified clicks open the static /tags/xxx/ page in a new tab as usual
+    if (!chip || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      return
+    }
+    event.preventDefault()
+    activeTag = activeTag === chip.dataset.tag ? '' : (chip.dataset.tag ?? '')
+    clearTimeout(debounceTimer)
+    renderChips()
+    syncUrl()
+    void runSearch()
+  })
+
+  const loadMore = async () => {
+    if (loadingMore || shownCount >= currentResults.length) {
+      return
+    }
+    loadingMore = true
+    const token = searchToken
+    try {
+      const batch = await Promise.all(
+        currentResults.slice(shownCount, shownCount + PAGE_SIZE).map(result => result.data()),
+      )
+      if (token === searchToken) {
+        shownCount += batch.length
+        listEl.append(...batch.map(renderResult))
+        syncObserver()
+      }
+    }
+    finally {
+      loadingMore = false
+    }
+  }
+
+  // Restore state from the URL, then show the initial view (all posts by default)
+  const params = new URLSearchParams(location.search)
+  input.value = params.get('q') ?? ''
+  const tagParam = params.get('tag') ?? ''
+  activeTag = chips.some(chip => chip.dataset.tag === tagParam) ? tagParam : ''
+  renderChips()
+  void runSearch()
+}
+
+document.addEventListener('astro:before-swap', cleanupSearch)
+document.addEventListener('astro:page-load', initSearch)
+</script>
+
+<style is:global>
+  /* Match the site-wide marker style (see `mark` in markdown.css) */
+  #search-results mark {
+    background: oklch(var(--un-preset-theme-colors-highlight));
+    color: inherit;
+    padding-block: 0.1625rem;
+  }
+</style>

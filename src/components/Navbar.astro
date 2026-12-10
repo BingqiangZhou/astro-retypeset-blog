@@ -1,0 +1,63 @@
+---
+import { ui } from '@/ui'
+import { getPageInfo, withBase } from '@/utils/page'
+
+const { isHome, isPost, isTag, isAbout, isSearch, isCollection } = getPageInfo(Astro.url.pathname)
+
+const isPostActive = isHome || isPost
+const isCollectionActive = isCollection
+// Tag pages are part of the unified search/browse section
+const isSearchActive = isSearch || isTag
+const isAboutActive = isAbout
+
+function getNavItemClass(isActive: boolean) {
+  return isActive
+    ? 'highlight-static c-primary font-bold after:bottom-0.7em'
+    : 'highlight-hover transition-[colors,font-weight] after:bottom-0.7em hover:(c-primary font-bold)'
+}
+
+const navItems = [
+  {
+    href: '/',
+    label: ui.posts,
+    className: getNavItemClass(isPostActive),
+  },
+  {
+    href: '/collections/',
+    label: ui.collections,
+    className: getNavItemClass(isCollectionActive),
+  },
+  {
+    href: '/search/',
+    label: ui.search,
+    className: getNavItemClass(isSearchActive),
+  },
+  {
+    href: '/about/',
+    label: ui.about,
+    className: getNavItemClass(isAboutActive),
+  },
+]
+---
+
+<nav
+  aria-label="Site Navigation"
+  class:list={[
+    'mb-10.5 text-3.6 font-semibold leading-2.45em font-navbar',
+    'lg:(uno-desktop-column text-4 bottom-[min(9.04rem+3.85vw,12.5rem)]) cjk:tracking-wide',
+    isPost ? 'hidden lg:block' : '',
+  ]}
+>
+  <ul class="flex gap-x-6 lg:block sm:gap-x-8">
+    {navItems.map(item => (
+      <li>
+        <a
+          href={withBase(item.href)}
+          class={item.className}
+        >
+          {item.label}
+        </a>
+      </li>
+    ))}
+  </ul>
+</nav>
