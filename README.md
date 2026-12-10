@@ -1,10 +1,13 @@
 # retypeset-zh
 
+[![Release](https://img.shields.io/github/v/release/BingqiangZhou/bingqiangzhou.github.io?label=retypeset-zh)](https://github.com/BingqiangZhou/bingqiangzhou.github.io/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+
 一个基于 [Astro 7](https://astro.build/) 的极简中文个人博客主题，深度定制自 [astro-theme-retypeset](https://github.com/radishzzz/astro-theme-retypeset)。
 
 本分支（`retypeset-zh`）为**纯净主题模板**，不含任何个人文章、配图与历史记录，可直接拉取并部署为你的个人博客。
 
-> 在线效果预览：<https://bingqiangzhou.github.io/>
+> 在线效果预览：<https://bingqiangzhou.github.io/> · [版本发布（Releases）](https://github.com/BingqiangZhou/bingqiangzhou.github.io/releases) · [更新日志（CHANGELOG）](./CHANGELOG.md)
 
 ## 特性
 
@@ -45,9 +48,15 @@ cd my-blog
 git init -b main
 ```
 
-**方式三：直接下载 ZIP**
+**方式三：从 Releases 下载稳定版本压缩包**
 
-在 GitHub 切换到 `retypeset-zh` 分支，点击 **Code → Download ZIP** 解压即可。
+前往 [GitHub Releases](https://github.com/BingqiangZhou/bingqiangzhou.github.io/releases) 下载最新版本的 **`Source code (zip)`** 解压使用，或按指定版本号浅克隆（如 `retypeset-zh-v1.0.0`）：
+
+```bash
+git clone -b retypeset-zh-v1.0.0 --single-branch --depth 1 https://github.com/BingqiangZhou/bingqiangzhou.github.io.git my-blog
+```
+
+也可以在 GitHub 切换到 `retypeset-zh` 分支，点击 **Code → Download ZIP** 获取最新开发快照。
 
 ### 2. 安装依赖并本地预览
 

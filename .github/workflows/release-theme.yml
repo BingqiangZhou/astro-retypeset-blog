@@ -1,0 +1,71 @@
+name: Release retypeset-zh Theme
+
+on:
+  push:
+    tags:
+      - 'retypeset-zh-v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    # Guard so clones/forks in other repositories never trigger this release workflow
+    if: github.repository == 'BingqiangZhou/bingqiangzhou.github.io'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout tagged commit
+        uses: actions/checkout@v4
+
+      - name: Extract release notes from CHANGELOG.md
+        id: notes
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          VERSION="${TAG_NAME#retypeset-zh-}"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+          VERSION="${VERSION}" node -e '
+            const fs = require("node:fs");
+            const version = process.env.VERSION;
+            const lines = fs.readFileSync("CHANGELOG.md", "utf8").replace(/\r\n/g, "\n").split("\n");
+            const start = lines.findIndex(line => line.startsWith(`## [${version}]`));
+            if (start !== -1) {
+              let end = lines.length;
+              for (let i = start + 1; i < lines.length; i++) {
+                if (lines[i].startsWith("## [")) {
+                  end = i;
+                  break;
+                }
+              }
+              const body = lines.slice(start + 1, end).join("\n").trim();
+              if (body) {
+                fs.writeFileSync("release-notes.md", body + "\n", "utf8");
+                console.log(`Extracted release notes for ${version}`);
+              }
+            }
+            if (!fs.existsSync("release-notes.md")) {
+              console.log(`No matching CHANGELOG section for ${version}; will fall back to generated notes.`);
+            }
+          '
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.ref_name }}
+          VERSION: ${{ steps.notes.outputs.version }}
+        run: |
+          TITLE="retypeset-zh ${VERSION}"
+          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            if [ -f release-notes.md ]; then
+              gh release edit "$TAG_NAME" --title "$TITLE" --notes-file release-notes.md
+            else
+              gh release edit "$TAG_NAME" --title "$TITLE"
+            fi
+          else
+            if [ -f release-notes.md ]; then
+              gh release create "$TAG_NAME" --title "$TITLE" --notes-file release-notes.md --latest
+            else
+              gh release create "$TAG_NAME" --title "$TITLE" --generate-notes --latest
+            fi
+          fi
