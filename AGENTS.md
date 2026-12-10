@@ -5,7 +5,7 @@ Guidance for AI agents working in a blog repository built with the **retypeset-z
 ## Overview
 
 Single-language (`zh-CN`) static blog built on **Astro 7**, customized from
-**astro-theme-retypeset**. Package manager is **pnpm v10.33.0**; CI uses Node 22.
+**astro-theme-retypeset**. Package manager is **pnpm v10.33.0**; CI uses Node LTS (`lts/*`).
 Path alias `@/*` → `src/*`.
 
 Key Astro 7 configuration notes:

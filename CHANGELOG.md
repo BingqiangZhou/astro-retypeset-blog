@@ -2,6 +2,14 @@
 
 本文件记录 **retypeset-zh** 主题的所有重要版本变更，格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与语义化版本规范（[SemVer](https://semver.org/lang/zh-CN/)）。
 
+## [v1.0.1] - 2026-12-10
+
+### 优化
+
+- **依赖全面升级**：升级 21 个核心与开发依赖，包含 `mermaid` 12、`unocss` 66.14、`@antfu/eslint-config` 10、`eslint` 10.16、`eslint-plugin-astro` 3.2、`@types/node` 26、`astro-og-canvas` 0.13.3、`sanitize-html` 2.18、`sharp` 0.35.6、`node-html-parser` 9.0.17、`unist-util-visit` 5.2 等（`katex` 与 `typescript` 按上游 peer 依赖继续保持 `0.16.x` / `6.0.x`）。
+- **CI 环境对齐**：将 `.github/workflows/deploy.yml` 中的 Node.js 版本由固定 `22` 调整为动态跟踪最新 LTS（`lts/*`）。
+- **代码规范统一**：按 `@antfu/eslint-config` v10 新增的 `antfu/reasonable-newline` 规则统一全仓代码换行格式。
+
 ## [v1.0.0] - 2026-12-10
 
 **retypeset-zh** 首个独立主题版本正式发布——基于 [Astro 7](https://astro.build/) 与 [astro-theme-retypeset](https://github.com/radishzzz/astro-theme-retypeset) 深度定制的极简中文个人博客主题。
