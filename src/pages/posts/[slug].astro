@@ -35,6 +35,7 @@ interface Props {
 
 const { post } = Astro.props
 const slug = post.data.abbrlink || post.id
+const primaryTag = post.data.tags?.[0]
 const description = getPostDescription(post, 'meta')
 const { Content, headings, remarkPluginFrontmatter } = await render(post)
 const hasToc = Boolean(post.data.toc) && headings.some(h => h.depth >= 2 && h.depth <= 4)
@@ -46,6 +47,7 @@ const collectionContexts = await getPostCollectionContexts(post.id)
   postDescription={description}
   postSlug={post.id}
   hasMath={Boolean(remarkPluginFrontmatter.hasMath)}
+  hasToc={hasToc}
   published={post.data.published}
   updated={post.data.updated}
   tags={post.data.tags}
@@ -59,7 +61,12 @@ const collectionContexts = await getPostCollectionContexts(post.id)
     {post.data.tags?.map(tag => (
       <meta data-pagefind-filter="tag[content]" content={tag} />
     ))}
-    <div class="relative">
+    <div
+      class="relative"
+      data-pagefind-meta={primaryTag
+? `category:${primaryTag}`
+: undefined}
+    >
       <!-- Title -->
       <h1 id="post-title-top" class="post-title" data-pagefind-meta="title">
         <span
@@ -85,7 +92,7 @@ const collectionContexts = await getPostCollectionContexts(post.id)
       data-pagefind-sort={`date:${post.data.published.toISOString().split('T')[0]}`}
     >
       <div
-        class="max-w-full shrink-0 c-primary font-time"
+        class="max-w-full shrink-0 text-3.5 c-secondary/75 font-time"
         transition:name={`time-${slug}`}
         data-disable-theme-toggle-transition
       >

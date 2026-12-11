@@ -46,19 +46,26 @@ const allTags = await getAllTags()
       <TagList tags={allTags} filterable />
     </div>
     {/* Search Status */}
-    <div id="search-status" class="hidden text-3.5 c-secondary/60 font-time" />
+    <div id="search-status" class="hidden text-3.5 c-secondary/80 font-time" />
     {/* Search Results */}
     <ul id="search-results" class="mt-4" />
     {/* Auto-load Sentinel */}
     <div id="search-sentinel" class="h-1" aria-hidden="true" />
-    {/* Result item template, cloned by the script below */}
+    {/* Result item template, cloned by the script below; meta row mirrors src/components/PostMeta.astro */}
     <template id="search-result-template">
-      <li class="mb-5.5">
-        <h3 class="inline transition-colors hover:c-primary">
-          <a class="cjk:tracking-wide" />
+      <li class="mb-7">
+        <h3 class="leading-snug cjk:tracking-wide">
+          <a class="transition-colors hover:c-primary" data-result-link />
         </h3>
-        <div class="py-0.8 text-3.5 c-secondary/60 font-time" data-result-date />
-        <div class="mt-1.5 text-3.5 c-secondary/60" data-result-excerpt />
+        <div class="mt-1.25 flex flex-wrap items-center text-3.25 c-secondary/70 leading-snug" data-result-meta>
+          <span class="hidden items-center gap-1.5 tracking-wide" data-result-category-wrap>
+            <span class="h-1.25 w-1.25 shrink-0 rounded-full bg-current" aria-hidden="true" />
+            <span data-result-category />
+          </span>
+          <span class="mx-2 hidden select-none opacity-50" aria-hidden="true" data-result-sep>/</span>
+          <div class="font-time" data-result-date />
+        </div>
+        <div class="mt-1.25 text-3.5 c-secondary/80" data-result-excerpt />
       </li>
     </template>
   </div>
@@ -70,7 +77,7 @@ import { withBase } from '@/utils/page'
 interface PagefindSearchData {
   url: string
   excerpt: string
-  meta: { title?: string, date?: string }
+  meta: { title?: string, date?: string, category?: string }
 }
 
 interface PagefindSearchResult {
@@ -192,10 +199,20 @@ function initSearch() {
 
   const renderResult = (data: PagefindSearchData) => {
     const item = template.content.firstElementChild?.cloneNode(true) as HTMLLIElement
-    const link = item.querySelector('a')
+    const category = data.meta.category
+    const link = item.querySelector<HTMLAnchorElement>('[data-result-link]')
     if (link) {
       link.href = data.url
       link.textContent = data.meta.title || data.url
+    }
+    const metaEl = item.querySelector<HTMLElement>('[data-result-meta]')
+    const categoryWrapEl = item.querySelector<HTMLElement>('[data-result-category-wrap]')
+    const categoryEl = item.querySelector<HTMLElement>('[data-result-category]')
+    const sepEl = item.querySelector<HTMLElement>('[data-result-sep]')
+    if (categoryWrapEl && categoryEl && category) {
+      categoryEl.textContent = category
+      categoryWrapEl.classList.remove('hidden')
+      categoryWrapEl.classList.add('inline-flex')
     }
     const dateEl = item.querySelector<HTMLElement>('[data-result-date]')
     if (dateEl) {
@@ -205,6 +222,12 @@ function initSearch() {
       else {
         dateEl.classList.add('hidden')
       }
+    }
+    if (sepEl && category && data.meta.date) {
+      sepEl.classList.remove('hidden')
+    }
+    if (metaEl && !category && !data.meta.date) {
+      metaEl.classList.add('hidden')
     }
     const excerptEl = item.querySelector<HTMLElement>('[data-result-excerpt]')
     if (excerptEl) {

@@ -2,6 +2,22 @@
 
 本文件记录 **retypeset-zh** 主题的所有重要版本变更，格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与语义化版本规范（[SemVer](https://semver.org/lang/zh-CN/)）。
 
+## [v1.2.0] - 2026-12-12
+
+### 新增
+
+- **统一文章元信息组件**：新增 `PostMeta` 组件，统一首页、标签页、合集页与搜索页的「分类圆点 + 主标签 / 发布日期 · 阅读时长」展示样式，并默认使用首标签（`tags[0]`）作为列表分类标识。
+- **精细化 Chunk 体积守卫**：在 `astro.config.ts` 中新增 `check-chunk-size` 构建插件，放行 Mermaid 按需懒加载的 `elk-*.js` 分片，同时对其他所有客户端分片保持 700 kB 体积预警。
+
+### 优化
+
+- **字体资源瘦身**：移除未使用的 `Snell-Black-SF`、`Snell-Bold-SF` 与 `STIX-Italic-VF` 字体文件及对应 `@font-face` 声明，精简站点静态资源与时间数字排版。
+- **列表排版、对比度与交互细节**：重构首页、合集页与搜索页的标题层级、摘要行距与悬停目标（统一收敛到 `<a>` 并将置顶图标纳入链接），全站日期与阅读时长统一中文化为「更新于 / 分钟」，提升元信息对比度并移除中文伪斜体。
+
+### 修复
+
+- **构建告警与 HTML 规范**：将 TOC 目录的 `:target-current` 高亮规则迁至 `Head.astro` 的 `<head>` 中按需单行内联输出，消除 Vite 8 / LightningCSS 对新伪类的构建告警并避免在 `<body>` 内重复输出 `<style>`。
+
 ## [v1.1.0] - 2026-12-11
 
 ### 新增
