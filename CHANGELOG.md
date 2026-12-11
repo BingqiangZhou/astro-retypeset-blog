@@ -2,6 +2,21 @@
 
 本文件记录 **retypeset-zh** 主题的所有重要版本变更，格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与语义化版本规范（[SemVer](https://semver.org/lang/zh-CN/)）。
 
+## [v1.1.0] - 2026-12-11
+
+### 新增
+
+- **文章页顶部紧凑标签**：`TagList` 新增 `compact` 样式变体，文章标签移至标题下方元信息栏，与发布日期和阅读时长同行展示，简化文末布局。
+- **SEO 与结构化数据增强**：自动输出文章 / 站点 JSON-LD 结构化数据、Open Graph 文章元信息（发布/更新时间、作者、标签）与 `apple-touch-icon`，并为 404 页面添加 `noindex`。
+- **打印样式与基础体验适配**：新增 `@media print` 文章打印样式，完善亮/暗模式 `color-scheme` 声明以及键盘聚焦 / 触屏设备下的代码复制按钮可见性。
+- **CI 校验与缓存**：`.github/workflows/deploy.yml` 新增 `pnpm lint` 检查步骤与 `.astro` 内容存储缓存。
+
+### 优化
+
+- **图片渲染与 LQIP**：`rehype-image-processor` 为 Markdown 与原生 HTML 本地图片自动补充固有 `width`/`height`、`decoding="async"` 及非首图懒加载；`apply-lqip.ts` 自动跳过含透明通道的图片以避免透底。
+- **字体、样式与依赖瘦身**：非衬线模式下自动裁剪未使用的 `EarlySummer` 分包 `@font-face` 规则并精简子集字体体积；首页无限滚动分片与 RSS/Atom 改用 Astro Container API 渲染，移除冗余依赖 `markdown-it` 与 `@unocss/preset-attributify`。
+- **交互组件与动效性能**：Mermaid 图表按视口交叉懒加载与渲染；正文入场动效收敛至前 8 个块级元素；相册滚轮监听收窄至 `.gallery-container`；优化 `TOC`、`BackToTopFloat`、`ImageZoom`、`SoundEffect` 等组件的按需挂载与页面切换清理。
+
 ## [v1.0.1] - 2026-12-10
 
 ### 优化

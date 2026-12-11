@@ -46,6 +46,9 @@ const collectionContexts = await getPostCollectionContexts(post.id)
   postDescription={description}
   postSlug={post.id}
   hasMath={Boolean(remarkPluginFrontmatter.hasMath)}
+  published={post.data.published}
+  updated={post.data.updated}
+  tags={post.data.tags}
 >
   <article
     class="heti"
@@ -68,26 +71,33 @@ const collectionContexts = await getPostCollectionContexts(post.id)
       </h1>
     </div>
 
-    <!-- Date -->
+    <!-- Date & Tags Meta Row -->
     <div
       id="post-date"
       class:list={[
-        'block c-primary font-time',
+        'flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5',
         collectionContexts.length > 0
 ? 'mb-4'
 : 'mb-10',
       ]}
-      transition:name={`time-${slug}`}
-      data-disable-theme-toggle-transition
       data-pagefind-ignore
       data-pagefind-meta={`date:${post.data.published.toISOString().split('T')[0]}`}
       data-pagefind-sort={`date:${post.data.published.toISOString().split('T')[0]}`}
     >
-      <PostDate
-        date={post.data.published}
-        updatedDate={post.data.updated}
-        minutes={remarkPluginFrontmatter.minutes}
-      />
+      <div
+        class="max-w-full shrink-0 c-primary font-time"
+        transition:name={`time-${slug}`}
+        data-disable-theme-toggle-transition
+      >
+        <PostDate
+          date={post.data.published}
+          updatedDate={post.data.updated}
+          minutes={remarkPluginFrontmatter.minutes}
+        />
+      </div>
+      {post.data.tags?.length > 0 && (
+        <TagList tags={post.data.tags} variant="compact" />
+      )}
     </div>
     <!-- Collection Banner -->
     {collectionContexts.length > 0 && <CollectionNav contexts={collectionContexts} variant="banner" />}
@@ -96,15 +106,8 @@ const collectionContexts = await getPostCollectionContexts(post.id)
     <!-- Content -->
     <div id="post-content">
       <Content />
-      <!-- Copyright -->
-      <div id="post-copyright" />
       <!-- Collection Navigation -->
       {collectionContexts.length > 0 && <CollectionNav contexts={collectionContexts} variant="footer" />}
-      <!-- Tag List -->
-      {post.data.tags?.length > 0 && (
-        <div class="mt-12.6 uno-decorative-line" />
-        <TagList tags={post.data.tags} />
-      )}
     </div>
   </article>
   <BackToTopFloat hasToc={hasToc} />
