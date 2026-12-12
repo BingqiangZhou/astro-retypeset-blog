@@ -2,6 +2,12 @@
 
 本文件记录 **retypeset-zh** 主题的所有重要版本变更，格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与语义化版本规范（[SemVer](https://semver.org/lang/zh-CN/)）。
 
+## [v1.3.1] - 2026-12-12
+
+### 移除
+
+- **独立文章相关推荐**：移除 `RelatedPosts` 组件、`getRelatedPosts` 工具函数及相关 UI 文案，保持非合集文章文末简洁。
+
 ## [v1.3.0] - 2026-12-12
 
 ### 新增

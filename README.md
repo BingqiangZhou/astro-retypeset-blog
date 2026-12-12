@@ -15,7 +15,7 @@
 - **合集体系（Collections）**：支持专题合集、章节编号、置顶排序与文章内上下篇导航（`src/content/collections/`）
 - **静态全文检索**：集成 [Pagefind](https://pagefind.app/)，内置站内关键词搜索、相关性/最新排序、标签计数筛选与全站 `/` / `Cmd+K` 快捷键
 - **轻量高性能**：首页分片无限滚动 + 动态 View Transitions + 构建期 LQIP 图片模糊占位，文章多到数百篇依然保持轻快
-- **阅读与写作增强**：支持 Shiki 双色代码高亮（含语言标识与一键复制）、KaTeX 数学公式、Mermaid 图表（点击放大）、独立表格滚动、标题锚点复制、窄屏浮动目录抽屉、独立文章相关推荐、中英文精读时长统计与内容体检脚本（`pnpm check:posts`）
+- **阅读与写作增强**：支持 Shiki 双色代码高亮（含语言标识与一键复制）、KaTeX 数学公式、Mermaid 图表（点击放大）、独立表格滚动、标题锚点复制、窄屏浮动目录抽屉、中英文精读时长统计与内容体检脚本（`pnpm check:posts`）
 - **开箱即用的分发支持**：自动生成 OG 分享卡片（`astro-og-canvas`）、RSS / Atom 订阅、Sitemap 与 `robots.txt`
 
 ## 快速开始
@@ -46,10 +46,10 @@ npx degit BingqiangZhou/astro-retypeset-blog my-blog
 
 **方式三：从 Releases 下载稳定版本压缩包**
 
-前往 [GitHub Releases](https://github.com/BingqiangZhou/astro-retypeset-blog/releases) 下载最新版本的 **`Source code (zip)`** 解压使用，或按指定版本号浅克隆（如 `v1.3.0`）：
+前往 [GitHub Releases](https://github.com/BingqiangZhou/astro-retypeset-blog/releases) 下载最新版本的 **`Source code (zip)`** 解压使用，或按指定版本号浅克隆（如 `v1.3.1`）：
 
 ```bash
-git clone -b v1.3.0 --depth 1 https://github.com/BingqiangZhou/astro-retypeset-blog.git my-blog
+git clone -b v1.3.1 --depth 1 https://github.com/BingqiangZhou/astro-retypeset-blog.git my-blog
 ```
 
 ### 2. 安装依赖并本地预览
