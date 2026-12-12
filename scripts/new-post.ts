@@ -1,6 +1,6 @@
 /**
  * Create a new post with frontmatter
- * Usage: pnpm new-post <title>
+ * Usage: pnpm new-post <title> [--collection <slug>] [--tag <tag>]
  */
 
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
@@ -8,8 +8,17 @@ import { basename, dirname, extname, join } from 'node:path'
 import process from 'node:process'
 import { themeConfig } from '../src/config'
 
+function getArgValue(flag: string): string {
+  const index = process.argv.indexOf(flag)
+  return index !== -1 && process.argv[index + 1]
+    ? process.argv[index + 1]
+    : ''
+}
+
 // Process file path
-const rawPath = process.argv[2] ?? 'new-post'
+const rawPath = process.argv[2] && !process.argv[2].startsWith('--')
+  ? process.argv[2]
+  : 'new-post'
 const baseName = basename(rawPath).replace(/\.md$/, '')
 const targetFile = extname(rawPath) === '.md'
   ? rawPath
@@ -21,6 +30,9 @@ if (existsSync(fullPath)) {
   console.error(`❌ File already exists: ${fullPath}`)
   process.exit(1)
 }
+
+const defaultTag = getArgValue('--tag') || 'Tag'
+const collection = getArgValue('--collection')
 
 // Create directory structure
 mkdirSync(dirname(fullPath), { recursive: true })
@@ -34,14 +46,17 @@ mkdirSync(dirname(fullPath), { recursive: true })
 //   hard cap 300 chars enforced by src/content.config.ts
 const now = new Date()
 const localDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+const collectionLines = collection
+  ? `collection: ${collection}\n`
+  : ''
+
 const content = `---
 title: ${JSON.stringify(baseName)}
 published: ${localDate}
 description: ''
 updated: ''
-tags:
-  - Tag
-draft: false
+tags: [${defaultTag}]
+${collectionLines}draft: false
 pin: 0
 toc: ${themeConfig.global.toc}
 abbrlink: ''

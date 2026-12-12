@@ -13,9 +13,9 @@
 
 - **纯中文极简排版**：移除多语言冗余，专注中文阅读排印，内置亮色 / 暗色双色主题（oklch 色彩体系）与柔和的切换动效
 - **合集体系（Collections）**：支持专题合集、章节编号、置顶排序与文章内上下篇导航（`src/content/collections/`）
-- **静态全文检索**：集成 [Pagefind](https://pagefind.app/)，内置站内关键词搜索与标签联合筛选
+- **静态全文检索**：集成 [Pagefind](https://pagefind.app/)，内置站内关键词搜索、相关性/最新排序、标签计数筛选与全站 `/` / `Cmd+K` 快捷键
 - **轻量高性能**：首页分片无限滚动 + 动态 View Transitions + 构建期 LQIP 图片模糊占位，文章多到数百篇依然保持轻快
-- **写作体验增强**：支持 Shiki 双色代码高亮与一键复制、KaTeX 数学公式、Mermaid 图表、自定义提示框（`:::note/tip/important/warning/caution`）与阅读时长统计
+- **阅读与写作增强**：支持 Shiki 双色代码高亮（含语言标识与一键复制）、KaTeX 数学公式、Mermaid 图表（点击放大）、独立表格滚动、标题锚点复制、窄屏浮动目录抽屉、独立文章相关推荐、中英文精读时长统计与内容体检脚本（`pnpm check:posts`）
 - **开箱即用的分发支持**：自动生成 OG 分享卡片（`astro-og-canvas`）、RSS / Atom 订阅、Sitemap 与 `robots.txt`
 
 ## 快速开始
@@ -46,10 +46,10 @@ npx degit BingqiangZhou/astro-retypeset-blog my-blog
 
 **方式三：从 Releases 下载稳定版本压缩包**
 
-前往 [GitHub Releases](https://github.com/BingqiangZhou/astro-retypeset-blog/releases) 下载最新版本的 **`Source code (zip)`** 解压使用，或按指定版本号浅克隆（如 `v1.2.0`）：
+前往 [GitHub Releases](https://github.com/BingqiangZhou/astro-retypeset-blog/releases) 下载最新版本的 **`Source code (zip)`** 解压使用，或按指定版本号浅克隆（如 `v1.3.0`）：
 
 ```bash
-git clone -b v1.2.0 --depth 1 https://github.com/BingqiangZhou/astro-retypeset-blog.git my-blog
+git clone -b v1.3.0 --depth 1 https://github.com/BingqiangZhou/astro-retypeset-blog.git my-blog
 ```
 
 ### 2. 安装依赖并本地预览
@@ -81,8 +81,9 @@ pnpm dev
 | `pnpm dev` | 类型检查并启动本地开发服务器 |
 | `pnpm build` | 类型检查、生产构建并生成 LQIP 图片占位 |
 | `pnpm preview` | 本地预览生产构建结果（含 Pagefind 搜索） |
-| `pnpm new-post <文件名>` | 生成带标准 Frontmatter 的新文章 |
+| `pnpm new-post <文件名>` | 生成带标准 Frontmatter 的新文章（支持 `--collection` / `--tag`） |
 | `pnpm format-posts` | 一键修正全部 Markdown 文章的中英文标点与空格 |
+| `pnpm check:posts` | 体检全站文章断链、图片完整/格式、CJK 加粗陷阱与孤立标签 |
 | `pnpm lint` / `pnpm lint:fix` | 运行 ESLint 代码检查 / 自动修复 |
 
 ## 写作与合集
@@ -133,6 +134,7 @@ pnpm dev
 ├── scripts/
 │   ├── new-post.ts               # 新建文章脚手架
 │   ├── format-posts.ts           # CJK 排版空格格式化
+│   ├── check-posts.ts            # 文章断链与内容体检
 │   └── apply-lqip.ts             # 构建期图片 LQIP 占位生成
 ├── src/
 │   ├── content/

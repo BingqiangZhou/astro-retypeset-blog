@@ -22,8 +22,9 @@ Key Astro 7 configuration notes:
 pnpm dev              # astro check + dev server (type errors block startup)
 pnpm build            # astro check + astro build + LQIP image optimization
 pnpm preview          # preview production build locally (includes Pagefind index)
-pnpm new-post <name>  # scaffold a post in src/content/posts/
+pnpm new-post <name>  # scaffold a post in src/content/posts/ (supports --collection / --tag)
 pnpm format-posts     # fix CJK punctuation/spacing across src/content/**/*.md
+pnpm check:posts      # check internal links, local images, CJK bold traps, and singleton tags
 pnpm lint             # ESLint (antfu config with Astro + UnoCSS)
 pnpm lint:fix         # ESLint with auto-fix
 ```
