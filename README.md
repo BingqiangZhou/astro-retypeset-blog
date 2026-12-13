@@ -9,6 +9,30 @@
 
 > 在线效果预览：<https://bingqiangzhou.github.io/> · [版本发布（Releases）](https://github.com/BingqiangZhou/astro-retypeset-blog/releases) · [更新日志（CHANGELOG）](./CHANGELOG.md)
 
+## 效果预览
+
+以下截图均直接截取自本模板内置的示例站点（点击图片可查看大图）：
+
+### 桌面端
+
+| 首页（亮色模式） | 首页（暗色模式） |
+| :---: | :---: |
+| ![首页亮色模式](./docs/images/home-light.webp) | ![首页暗色模式](./docs/images/home-dark.webp) |
+
+| 文章排版、代码块与右侧目录（亮色） | 数学公式、Mermaid 图表与提示框（暗色） |
+| :---: | :---: |
+| ![文章阅读页亮色模式](./docs/images/post-light.webp) | ![文章扩展语法暗色模式](./docs/images/post-dark.webp) |
+
+| 专题合集与章节编号 | Pagefind 全文检索与标签筛选 |
+| :---: | :---: |
+| ![专题合集页](./docs/images/collections.webp) | ![站内全文搜索页](./docs/images/search.webp) |
+
+### 移动端
+
+| 移动首页（亮色） | 移动阅读（暗色） | 窄屏浮动目录抽屉 |
+| :---: | :---: | :---: |
+| <img src="./docs/images/mobile-home.webp" alt="移动端首页" width="240" /> | <img src="./docs/images/mobile-post-dark.webp" alt="移动端文章阅读页" width="240" /> | <img src="./docs/images/mobile-toc-drawer.webp" alt="移动端浮动目录抽屉" width="240" /> |
+
 ## 特性
 
 - **纯中文极简排版**：移除多语言冗余，专注中文阅读排印，内置亮色 / 暗色双色主题（oklch 色彩体系）与柔和的切换动效
@@ -125,6 +149,7 @@ pnpm dev
 
 ```text
 ├── .github/workflows/deploy.yml  # GitHub Pages 自动构建部署
+├── docs/images/                  # README 主题预览截图（不参与站点构建，可按需删除）
 ├── public/
 │   ├── assets/images/            # 静态配图目录（建议 WebP）
 │   ├── feeds/                    # RSS / Atom XSL 样式表
