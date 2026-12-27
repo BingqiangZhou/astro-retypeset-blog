@@ -15,23 +15,27 @@
 
 ### 桌面端
 
-| 首页（亮色模式） | 首页（暗色模式） |
+| 首页时间线（亮色模式） | 首页时间线（暗色模式） |
 | :---: | :---: |
-| ![首页亮色模式](./docs/images/home-light.webp) | ![首页暗色模式](./docs/images/home-dark.webp) |
+| ![首页时间线亮色模式](./docs/images/home-light.webp) | ![首页时间线暗色模式](./docs/images/home-dark.webp) |
 
-| 文章排版、代码块与右侧目录（亮色） | 数学公式、Mermaid 图表与提示框（暗色） |
+| 首页写作日历与热力图 | 出版物刊记关于页与写作账本 |
+| :---: | :---: |
+| ![首页写作日历](./docs/images/home-calendar.webp) | ![关于页与写作刊记](./docs/images/about.webp) |
+
+| 文章排版、吸顶栏与双标签右侧目录（亮色） | 数学公式、Mermaid 图表与阅读进度（暗色） |
 | :---: | :---: |
 | ![文章阅读页亮色模式](./docs/images/post-light.webp) | ![文章扩展语法暗色模式](./docs/images/post-dark.webp) |
 
-| 专题合集与章节编号 | Pagefind 全文检索与标签筛选 |
+| 专题合集、已读追踪与卷内定位 | Pagefind 多维分面检索与标签索引 |
 | :---: | :---: |
 | ![专题合集页](./docs/images/collections.webp) | ![站内全文搜索页](./docs/images/search.webp) |
 
 ### 移动端
 
-| 移动首页（亮色） | 移动阅读（暗色） | 窄屏浮动目录抽屉 |
+| 移动首页时间线（亮色） | 移动阅读与吸顶栏（暗色） | 窄屏双标签目录抽屉 |
 | :---: | :---: | :---: |
-| <img src="./docs/images/mobile-home.webp" alt="移动端首页" width="240" /> | <img src="./docs/images/mobile-post-dark.webp" alt="移动端文章阅读页" width="240" /> | <img src="./docs/images/mobile-toc-drawer.webp" alt="移动端浮动目录抽屉" width="240" /> |
+| <img src="./docs/images/mobile-home.webp" alt="移动端首页时间线" width="240" /> | <img src="./docs/images/mobile-post-dark.webp" alt="移动端文章阅读页" width="240" /> | <img src="./docs/images/mobile-toc-drawer.webp" alt="移动端双标签目录抽屉" width="240" /> |
 
 ## 特性
 
