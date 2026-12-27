@@ -2,6 +2,17 @@
 
 本文件记录 **retypeset-zh** 主题的所有重要版本变更，格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与语义化版本规范（[SemVer](https://semver.org/lang/zh-CN/)）。
 
+## [v2.0.1] - 2026-12-27
+
+### 修复
+
+- **移动端目录抽屉宽度塌陷**：将 `.side-rail-panel` 的宽度计算限定在 `@media (min-width: 1280px)` 内，修复窄屏（`< 1280px`）下打开文章底部目录抽屉（`<aside id="article-toc">`）时被压扁为 `0px` 的布局问题。
+- **弹窗鼠标点击聚焦黑框**：`focusDialogPanel` 改为聚焦模态弹窗容器本身（`tabIndex = -1` 并设置 `[role="dialog"]:focus { outline: none }`），消除鼠标点击打开日历、文章目录或搜索筛选抽屉时首个按钮出现浏览器默认聚焦框的问题，同时保留完整的键盘 Tab 顺序与关闭焦点归还。
+
+### 文档
+
+- **刷新全部 v2.0 主题预览图**：基于 v2.0 模板产物重新拍摄并替换 `docs/images/` 下全部 9 张桌面与移动端预览图（2x 视网膜无损 WebP），并新增首页写作日历（`home-calendar.webp`）与出版物刊记关于页（`about.webp`），在 `README.md` 完整展示 11 张预览图。
+
 ## [v2.0.0] - 2026-12-27
 
 **retypeset-zh 2.0 重大设计重构版本**——以「**单色暖调水墨 · 出版物编排 · 三栏齐平**」为统一视觉语言，对首页、文章阅读页、合集索引与详情页、全文搜索页、标签页、关于页及全局交互进行全站级重设计，并在工程层实现单容器响应式目录与 `O(log N)` 滚动追踪。
