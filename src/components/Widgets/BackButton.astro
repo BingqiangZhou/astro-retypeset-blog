@@ -4,9 +4,11 @@ import { withBase } from '@/utils/page'
 
 interface Props {
   slug?: string
+  hideLabelOnMobile?: boolean
+  class?: string
 }
 
-const { slug = '' } = Astro.props
+const { slug = '', hideLabelOnMobile = false, class: className = '' } = Astro.props
 ---
 
 <a
@@ -14,18 +16,29 @@ const { slug = '' } = Astro.props
     ? withBase(`/#post-${slug}`)
     : withBase('/')}
   data-back-button
-  class="back-button group inline-flex items-center gap-1.5 text-3.5 c-secondary/60 transition-colors ease-out hover:c-primary active:scale-95!"
+  class:list={[
+    'back-button group inline-flex items-center gap-1.5 text-3.5 c-secondary/60 transition-colors ease-out hover:c-primary active:scale-95!',
+    className,
+  ]}
   aria-label="返回首页"
+  title="返回首页"
 >
   <GoBackIcon
     aria-hidden="true"
     class="aspect-square w-3.5 transition-transform ease-out group-hover:-translate-x-0.5"
     fill="currentColor"
   />
-  <span data-back-label>返回首页</span>
+  <span
+    data-back-label
+    class={hideLabelOnMobile ? 'hidden sm:inline' : undefined}
+  >
+    返回首页
+  </span>
 </a>
 
 <script>
+import { getPageInfo, isPostPage } from '@/utils/page'
+
 const BACK_PATH_KEY = 'home-back-path'
 const LIST_BACK_KEY = 'list-back-state'
 
@@ -35,17 +48,17 @@ interface ListBackState {
 }
 
 function getListBackLabel(pathname: string): string | null {
-  const normalized = pathname.replace(/\/+$/, '') || '/'
-  if (normalized === '/') {
+  const { isHome, isCollection, isTag, isSearch } = getPageInfo(pathname)
+  if (isHome) {
     return '返回首页'
   }
-  if (/\/collections(?:\/|$)/.test(normalized)) {
+  if (isCollection) {
     return '返回合集'
   }
-  if (/\/tags(?:\/|$)/.test(normalized)) {
+  if (isTag) {
     return '返回标签'
   }
-  if (/\/search(?:\/|$)/.test(normalized)) {
+  if (isSearch) {
     return '返回搜索'
   }
   return null
@@ -77,6 +90,7 @@ function syncBackButtonLabels() {
 
   buttons.forEach((button) => {
     button.setAttribute('aria-label', label)
+    button.setAttribute('title', label)
     const labelEl = button.querySelector('[data-back-label]')
     if (labelEl) {
       labelEl.textContent = label
@@ -91,7 +105,7 @@ document.addEventListener('astro:before-preparation', (event) => {
 
   try {
     const label = getListBackLabel(event.from.pathname)
-    if (label && /\/posts\/[^/]+\/?$/.test(event.to.pathname)) {
+    if (label && isPostPage(event.to.pathname)) {
       sessionStorage.setItem(LIST_BACK_KEY, JSON.stringify({
         to: event.to.pathname,
         label,

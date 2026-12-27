@@ -1,12 +1,12 @@
 import type { CollectionEntry } from 'astro:content'
-import type { Post } from '@/types'
+import type { Post, PostTimelineContext } from '@/types'
 import { getCollection, render } from 'astro:content'
 import { memoize } from '@/utils/cache'
 
-const metaCache = new Map<string, { minutes: number }>()
+const metaCache = new Map<string, { minutes: number, words?: number }>()
 
 /**
- * Add metadata including reading time to a post
+ * Add metadata including reading time and word count to a post
  *
  * @param post The post to enhance with metadata
  * @returns Enhanced post with reading time information
@@ -21,7 +21,7 @@ async function addMetaToPost(post: CollectionEntry<'posts'>): Promise<Post> {
   }
 
   const { remarkPluginFrontmatter } = await render(post)
-  const meta = remarkPluginFrontmatter as { minutes: number }
+  const meta = remarkPluginFrontmatter as { minutes: number, words?: number }
   metaCache.set(post.id, meta)
 
   return {
@@ -155,6 +155,23 @@ async function _getTagCounts() {
 export const getTagCounts = memoize(_getTagCounts)
 
 /**
+ * Get published year counts sorted descending (newest year first)
+ */
+async function _getYearCounts() {
+  const posts = await getPosts()
+  const counts = new Map<string, number>()
+  for (const post of posts) {
+    const year = post.data.published.toISOString().slice(0, 4)
+    counts.set(year, (counts.get(year) ?? 0) + 1)
+  }
+  return Array.from(counts.entries())
+    .sort((a, b) => b[0].localeCompare(a[0]))
+    .map(([year, count]) => ({ year, count }))
+}
+
+export const getYearCounts = memoize(_getYearCounts)
+
+/**
  * Get all posts that contain a specific tag
  *
  * @param tag The tag name to filter posts by
@@ -166,3 +183,97 @@ async function _getPostsByTag(tag: string) {
 }
 
 export const getPostsByTag = memoize(_getPostsByTag)
+
+async function _getPostTimelineContextMap(): Promise<Map<string, PostTimelineContext>> {
+  const posts = await getPosts()
+  const dayCounts = new Map<string, number>()
+
+  for (const post of posts) {
+    const iso = post.data.published.toISOString().split('T')[0]
+    dayCounts.set(iso, (dayCounts.get(iso) ?? 0) + 1)
+  }
+
+  const map = new Map<string, PostTimelineContext>()
+  posts.forEach((post, index) => {
+    const dateIso = post.data.published.toISOString().split('T')[0]
+    map.set(post.id.toLowerCase(), {
+      dateIso,
+      sameDayCount: dayCounts.get(dateIso) ?? 1,
+      // Posts are sorted newest-first: older post is index + 1 (prev), newer post is index - 1 (next)
+      prev: index < posts.length - 1
+        ? posts[index + 1]
+        : null,
+      next: index > 0
+        ? posts[index - 1]
+        : null,
+    })
+  })
+
+  return map
+}
+
+const getPostTimelineContextMap = memoize(_getPostTimelineContextMap)
+
+export async function getPostTimelineContext(postId: string): Promise<PostTimelineContext | null> {
+  const map = await getPostTimelineContextMap()
+  return map.get(postId.toLowerCase()) ?? null
+}
+
+export interface SitePostStats {
+  totalPosts: number
+  totalWords: number
+  activeDays: number
+  yearCounts: { year: string, count: number }[]
+  firstPost: { dateIso: string, slug: string, title: string } | null
+  latestPost: { dateIso: string, slug: string, title: string } | null
+}
+
+async function _getSitePostStats(): Promise<SitePostStats> {
+  const [posts, yearCounts] = await Promise.all([
+    getPosts(),
+    getYearCounts(),
+  ])
+
+  let totalWords = 0
+  const daySet = new Set<string>()
+  for (const post of posts) {
+    totalWords += post.remarkPluginFrontmatter.words ?? 0
+    daySet.add(post.data.published.toISOString().split('T')[0])
+  }
+
+  const latest = posts[0]
+  const first = posts[posts.length - 1]
+
+  return {
+    totalPosts: posts.length,
+    totalWords,
+    activeDays: daySet.size,
+    yearCounts,
+    firstPost: first
+      ? {
+          dateIso: first.data.published.toISOString().split('T')[0],
+          slug: first.data.abbrlink || first.id,
+          title: first.data.title,
+        }
+      : null,
+    latestPost: latest
+      ? {
+          dateIso: latest.data.published.toISOString().split('T')[0],
+          slug: latest.data.abbrlink || latest.id,
+          title: latest.data.title,
+        }
+      : null,
+  }
+}
+
+export const getSitePostStats = memoize(_getSitePostStats)
+
+export function formatSiteTotalWords(words: number): string {
+  if (words >= 100000) {
+    return `${Math.round(words / 10000)} 万`
+  }
+  if (words >= 10000) {
+    return `${(words / 10000).toFixed(1)} 万`
+  }
+  return words.toLocaleString('zh-CN')
+}

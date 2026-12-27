@@ -38,8 +38,9 @@ Both `pnpm dev` and `pnpm build` run `astro check`. A pre-commit hook runs
 - `src/content.config.ts` — Zod schemas for `posts`, `collections`, and `about`.
 - `astro.config.ts` — UnoCSS (Wind3), Sitemap, Pagefind, Shiki, and Remark/Rehype pipeline.
 - `src/ui.ts` — all Chinese UI strings.
-- `src/pages/index.astro` & `src/pages/home-feed/[page].json.ts` — server-renders the first 30
-  regular posts (`HOME_INITIAL`) and streams remaining chunks (`HOME_CHUNK = 30`) on scroll.
+- `src/pages/index.astro`, `src/pages/home-feed/[page].json.ts`, and `src/pages/timeline-index.json.ts` — server-renders the first 30
+  regular posts (`HOME_INITIAL`) in a vertical ink-spine timeline, streams remaining chunks (`HOME_CHUNK = 30`) on scroll, and serves a lazy calendar/heatmap metadata index.
+- `src/utils/sticky-ui.ts` — shared client-side helpers for directional sticky-bar slots, `O(log N)` scroll-spy lookup, side-rail auto-scroll, local read tracking, and dialog focus management.
 - **Do not add static `transition:name` to list items (`PostItem.astro` / `PostList.astro`)**:
   `ListTransition.astro` tags only the active row dynamically at runtime to avoid HTML bloat.
 
@@ -53,6 +54,8 @@ Both `pnpm dev` and `pnpm build` run `astro check`. A pre-commit hook runs
   - Filename slug must match `/^[a-z0-9-]+$/`.
   - Frontmatter: `title`, `description`, `status` (`ongoing` | `completed`), `sort` (`asc` | `desc`), `numbered`, `startFromZero`, `pin`.
   - Posts referencing a non-existent collection will fail the build intentionally.
+- **About (`src/content/about/about.md`)**:
+  - Optional frontmatter: `lead` (opening statement) and `motto` (italic epigraph). Mailto links in the body are automatically enhanced with a one-click copy button.
 - **Images**: Store static post images under `public/assets/images/` (WebP recommended).
   `pnpm build` runs `scripts/apply-lqip.ts` to maintain `src/assets/lqip-map.json`.
 

@@ -2,6 +2,70 @@
 
 本文件记录 **retypeset-zh** 主题的所有重要版本变更，格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与语义化版本规范（[SemVer](https://semver.org/lang/zh-CN/)）。
 
+## [v2.0.0] - 2026-12-27
+
+**retypeset-zh 2.0 重大设计重构版本**——以「**单色暖调水墨 · 出版物编排 · 三栏齐平**」为统一视觉语言，对首页、文章阅读页、合集索引与详情页、全文搜索页、标签页、关于页及全局交互进行全站级重设计，并在工程层实现单容器响应式目录与 `O(log N)` 滚动追踪。
+
+### v1.x → v2.0.0 新旧版本对比
+
+| 维度 | v1.x（v1.0 – v1.3.1） | v2.0.0（全新架构） |
+| :--- | :--- | :--- |
+| **视觉与色彩体系** | 亮黄荧光高亮 + 默认无衬线；各页顶部排版间距与对齐方式各自独立 | 单色暖调水墨高亮（oklch）+ 默认衬线排印（`EarlySummer` + `STIX`）；全站 7 类页面统一 **吸顶栏 + 桌面端 `xl+`（1280px）右侧栏** 齐平基线 |
+| **首页文章流** | 按年分段普通文章列表 + 静态分片无限滚动 | **竖向墨水脊线时间线**（年 → 月 → 日）+ 吸顶动态滚动日期栏 + 懒加载日历弹窗（月历 / 12 月快选 / 365 天年度热力图 / 随机一天）+ `?date=` / `?month=` 精确筛选 |
+| **文章阅读页** | 仅 `2xl`（1536px）展示右侧纯目录，窄屏使用独立右下角目录浮钮；合集仅在文首横幅与文末展示 | 吸顶阅读栏（顶部为分类/合集徽标，滚动后方向切入当前章节 + 1.5px 墨线阅读进度）+ **`xl+` 起即展开双标签右栏（文章目录 / 合集目录）**，窄屏复用于单容器抽屉 + 文末同日时间线反链与时间线上下篇 |
+| **合集索引与详情** | 基础合集列表 + 单一章节清单 | 索引页按「持续更新 / 已完结」脊线分组 + **顶栏状态 × 右栏体裁正交组合筛选** + 排序切换；详情页支持**本地已读圆点与继续阅读**、可折叠编者长说明、8 篇以上自动启用标题筛选、正倒序切换与右栏实时同步 |
+| **搜索与标签页** | 常规搜索框 + 顶部横向标签芯片（单标签切换） | 吸顶无边框搜索栏 + **多标签交集 × 年份动态分面计数**（桌面右栏 / 窄屏横条与筛选抽屉）+ 返回导航分页与滚动位置自动恢复；搜索严格聚焦文章（排除关于页）；标签页升级为墨水脊线布局与移动端当前标签自动居中横条 |
+| **关于页** | 纯静态 Markdown 正文 | 出版物「编者引言 / 格言 + 4 栏写作统计账本 + 正文 + 年度写作分布与刊记」布局，内置右侧刊记索引与邮箱一键复制按钮 |
+| **返回顶部交互** | 右侧栏内嵌文字按钮与窄屏圆形浮钮并存，不同页面显隐与进度环不统一 | 全站统一为右下角**带阅读进度环的浮动按钮**（`BackToTopFloat`），桌面端右边缘与全部右栏齐平，无冗余重复入口 |
+| **HTML 体积与滚动性能** | 目录与合集列表在桌面/窄屏分别渲染；列表滚动逐项线性遍历 | 单容器响应式 TOC 消除双份 DOM（实测长合集单篇 HTML 体积直降 **10–30 KB**）；抽离共享工具 `sticky-ui.ts`，全站滚动定位升级为 `O(log N)` 二分查找与弹窗无障碍焦点管理 |
+
+### 破坏性变更与升级指引
+
+- **默认主题视觉调整（`src/config.ts`）**：`color.light.highlight` 与 `color.dark.highlight` 更新为单色暖调水墨色，`global.fontStyle` 默认改为 `'serif'`（老用户升级后可按需保留原有自定义配色或改回 `'sans'`）。
+- **关于页 Schema 扩展（`src/content.config.ts`）**：`about` 集合新增可选 Frontmatter 字段 `lead`（卷首导语）与 `motto`（斜体格言），兼容无 Frontmatter 的旧版 `about.md`。
+- **组件接口与移除项**：移除已被替代的 `TagList.astro`、`BackToTopButton.astro`、`top-icon.svg`、`heading-anchor.svg`；精简 `CollectionNav.astro`（移除 `variant` 属性）与 `BackButton.astro`（移除 `iconOnly` 属性）。
+- **搜索索引边界变更**：`/about/` 页面不再写入 `data-pagefind-body`，站内搜索严格仅检索文章内容。
+
+### 新增
+
+- **首页时间线与写作日历**：新增 `TimelineBar`、`TimelineSection`、`TimelineCalendar`、`timeline-calendar.ts` 与静态索引端点 `/timeline-index.json`，支持滚动推入式当前日期栏、月历、年份 12 月选择器、365 天年度热力图、随机一天、按日/按月 URL 筛选及后退状态恢复。
+- **全站吸顶主栏与 `xl+` 右侧栏体系**：为文章、合集索引、合集详情、搜索、标签与关于页统一打造 `ArticleBar`、`CollectionsIndexBar` / `CollectionsIndexRail`、`CollectionBar` / `CollectionRail`、`SearchBar` / `SearchRail`、`AboutBar` / `AboutRail`；所有桌面右栏从 `xl`（1280px）即生效。
+- **合集阅读追踪与卷内定位**：新增基于 `localStorage`（`read-posts-v1`）的章节已读圆点切换与「继续阅读」快捷入口；无编号持续栏目自动按月分组归档；8 篇及以上合集自动显示标题关键词实时筛选，并与右栏同步过滤及正倒序。
+- **多维动态分面搜索**：文章构建期写入 `type` / `year` / `tag` 过滤器与 `description` / `tags` / `collection` 元数据，搜索页支持关键词、多标签交集、年份与排序实时组合，并在返回导航时自动恢复已加载条数与滚动位置。
+- **出版物风格关于页**：新增全站文章/字数/合集/写作日统计账本、年度文章柱状分布、始建首篇与最近更新刊记，以及正文/右栏邮箱一键复制功能。
+- **共享客户端 UI 工具（`src/utils/sticky-ui.ts`）**：集中封装方向滚动槽（`rollSlotItem`）、二分滚动定位（`findLastPassedIndex`）、右栏可视区跟随、已读记录持久化与弹窗焦点管理。
+
+### 优化
+
+- **单容器响应式文章目录**：将文章页桌面右栏目录与窄屏目录弹层统一为单一响应式 `<aside id="article-toc">`，DOM 节点减半、显著瘦身文章 HTML，同时为移动端「合集目录」补齐合集主页跳转链接。
+- **全站统一返回顶部浮钮**：移除 6 个右侧栏内嵌的回顶链接与独立 `BackToTopButton`，全站统一复用带 SVG 环形进度的 `BackToTopFloat`（桌面端 `xl:right-[2rem]` 与右栏对齐）。
+- **排版细节与中文字体度量**：全局引入 `.ui-cjk-control` 令 serif 模式下的中文胶囊控件优先采用 `EarlySummer` 度量以消除垂直偏移；统一 7 个吸顶栏移动端高度与 `is-stuck` 边框阈值；正文与关于页优化行高、段距与 H2 墨点装饰。
+- **无障碍与键盘体验**：补全 3 个模态抽屉（日历、文章目录、搜索筛选）的打开聚焦与关闭焦点归还；首页分片加载失败提示升级为可聚焦 `<button>`；消除 `CollectionBar` 相邻重复链接 Tab 焦点；移动端标签横条自动将当前标签居中滚入视口；`reduce-motion` 覆盖全部新增动效与过渡。
+- **404 页面文案清理**：移除残留的旧版说明文字，保持纯中文极简引导。
+
+### 修复
+
+- **代码块复制按钮层级穿透**：将 `.code-copy-button` 从 `z-99` 修正为 `z-10`，避免滚动或触屏常驻时覆盖吸顶栏、返回顶部浮钮与目录抽屉。
+- **标签页双 `<h1>` 违规**：`Header.astro` 将 `isTag` 纳入 `hasOwnHeading`，确保全站每一类页面严格仅有一个 `<h1>`。
+- **合集索引右栏顺序错乱与筛选割裂**：右栏默认顺序与主栏「持续更新 → 已完结」分组严格对齐；顶栏状态与右栏体裁改为正交组合筛选并补充空态重置。
+- **合集详情右栏不同步**：修复关键词筛选与正倒序切换时右栏未隐藏/未同步倒序的问题，移除无意硬编码的 `font-sans sm:font-serif`。
+- **首页筛选重复 ID 与热力图滚动偏移**：筛选结果行不再重复生成与隐藏主时间线冲突的 `id="post-<slug>"`；为 `.tl-hm-scroll` 补充 `position: relative`；修复非根 `base` 路径下首页与 `BackButton` 的路径识别。
+- **文章吸顶栏误抓隐藏脚注标题**：`ArticleBar` 排除 `.sr-only` 与 `section[data-footnotes]`，避免文末滚出英文 `Footnotes`，同时补齐文末短小节高亮。
+- **高屏关于页首屏误高亮**：限制 `atBottom` 仅在真实滚动（`y > 40`）后生效，防止高分辨率显示器打开关于页时首屏高亮最后一项。
+
+### 移除
+
+- 移除零引用旧组件 `src/components/TagList.astro`、`src/components/Widgets/BackToTopButton.astro` 与旧图标 `src/assets/icons/top-icon.svg`、`src/assets/icons/heading-anchor.svg`。
+
+### 快速获取本版本
+
+- 在模板仓库主页点击 **Use this template → Create a new repository** 一键建库；或
+- 直接下载本 Release 底部的 **`Source code (zip)`** 解压使用；或
+- 使用 Git 拉取本稳定版本：
+  ```bash
+  git clone -b v2.0.0 --depth 1 https://github.com/BingqiangZhou/astro-retypeset-blog.git my-blog
+  ```
+
 ## [v1.3.1] - 2026-12-12
 
 ### 移除

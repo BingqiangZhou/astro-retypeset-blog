@@ -35,12 +35,13 @@
 
 ## 特性
 
-- **纯中文极简排版**：移除多语言冗余，专注中文阅读排印，内置亮色 / 暗色双色主题（oklch 色彩体系）与柔和的切换动效
-- **合集体系（Collections）**：支持专题合集、章节编号、置顶排序与文章内上下篇导航（`src/content/collections/`）
-- **静态全文检索**：集成 [Pagefind](https://pagefind.app/)，内置站内关键词搜索、相关性/最新排序、标签计数筛选与全站 `/` / `Cmd+K` 快捷键
-- **轻量高性能**：首页分片无限滚动 + 动态 View Transitions + 构建期 LQIP 图片模糊占位，文章多到数百篇依然保持轻快
-- **阅读与写作增强**：支持 Shiki 双色代码高亮（含语言标识与一键复制）、KaTeX 数学公式、Mermaid 图表（点击放大）、独立表格滚动、标题锚点复制、窄屏浮动目录抽屉、中英文精读时长统计与内容体检脚本（`pnpm check:posts`）
-- **开箱即用的分发支持**：自动生成 OG 分享卡片（`astro-og-canvas`）、RSS / Atom 订阅、Sitemap 与 `robots.txt`
+- **水墨出版物极简排版（v2.0 全新重构）**：纯中文排印，内置亮色 / 暗色双色主题（oklch 单色暖调水墨体系）、`EarlySummer` + `STIX` 衬线/无衬线切换，以及全站统一的「吸顶主栏 + `xl+`（1280px）右侧导航栏」三栏齐平布局
+- **首页竖向时间线与写作日历**：按年/月/日组织墨水脊线时间线，配备滚动推入式当前日期吸顶栏、懒加载月历 / 12 月选择器 / 365 天年度写作热力图、随机一天与 `?date=` / `?month=` 精确筛选
+- **沉浸阅读与单容器双标签目录**：文章顶部吸顶阅读栏（动态章节滚动槽 + 1.5px 阅读进度条）+ 桌面 `xl+` 双标签右侧栏（文章目录 / 合集目录），窄屏复用为单容器抽屉，文末附同日时间线反链与时间线/合集上下篇导航
+- **体系化合集（Collections）**：支持按「持续更新 / 已完结」分组与「状态 × 体裁」正交组合筛选；详情页提供本地已读标记、继续阅读、可折叠编者长说明、标题实时筛选、正倒序切换与同步右侧定位栏
+- **Pagefind 多维分面全文检索**：支持关键词搜索、相关性/最新排序、多标签交集与年份动态计数筛选、全站 `/` / `Cmd+K` 快捷键以及返回导航分页与滚动位置恢复
+- **出版物风格关于页**：支持 `lead` / `motto` 卷首引言、自动统计 4 栏写作账本、年度文章分布、建站刊记与邮箱一键复制
+- **轻量高性能与工程化**：首页分片无限滚动 + 动态 View Transitions + 构建期 LQIP 图片占位 + Shiki 双色高亮、KaTeX 公式、Mermaid 图表（点击放大）、独立表格滚动、标题锚点复制、中英文精读时长统计、OG 分享卡片、RSS/Atom/Sitemap 及内容体检脚本（`pnpm check:posts`）
 
 ## 快速开始
 
@@ -70,10 +71,10 @@ npx degit BingqiangZhou/astro-retypeset-blog my-blog
 
 **方式三：从 Releases 下载稳定版本压缩包**
 
-前往 [GitHub Releases](https://github.com/BingqiangZhou/astro-retypeset-blog/releases) 下载最新版本的 **`Source code (zip)`** 解压使用，或按指定版本号浅克隆（如 `v1.3.1`）：
+前往 [GitHub Releases](https://github.com/BingqiangZhou/astro-retypeset-blog/releases) 下载最新版本的 **`Source code (zip)`** 解压使用，或按指定版本号浅克隆（如 `v2.0.0`）：
 
 ```bash
-git clone -b v1.3.1 --depth 1 https://github.com/BingqiangZhou/astro-retypeset-blog.git my-blog
+git clone -b v2.0.0 --depth 1 https://github.com/BingqiangZhou/astro-retypeset-blog.git my-blog
 ```
 
 ### 2. 安装依赖并本地预览
@@ -94,7 +95,7 @@ pnpm dev
 | 文件 | 需要修改的内容 |
 | --- | --- |
 | `src/config.ts` | 站点标题、副标题、简介、作者名、部署域名 `site.url`、路径前缀 `site.base`、配色、页脚社交链接与建站年份 |
-| `src/content/about/about.md` | 你的个人简介与联系方式 |
+| `src/content/about/about.md` | 你的个人简介、联系方式以及可选的 `lead`（卷首导语）/ `motto`（格言）Frontmatter |
 | `public/icons/` | 替换网站图标 `favicon.svg`（或改为 `.png`/`.ico` 并同步更新 `src/config.ts`）、默认分享图 `og-default.png` 与 OG Logo `og-logo.png` |
 | `src/content/posts/` & `collections/` | 删除内置的两篇示例文章与示例合集，开始写入你的内容 |
 
@@ -168,7 +169,7 @@ pnpm dev
 │   │   └── about/                # 关于页内容
 │   ├── components/               # 页面组件与交互小部件
 │   ├── layouts/                  # 页面布局与 SEO / OG Head
-│   ├── pages/                    # 路由、首页分片数据与 RSS/Atom/OG 端点
+│   ├── pages/                    # 路由、首页分片/时间线索引数据与 RSS/Atom/OG 端点
 │   ├── plugins/                  # 自定义 Remark / Rehype 插件
 │   ├── styles/                   # 全局样式与排版样式
 │   ├── utils/                    # 内容查询、合集聚合与工具函数
