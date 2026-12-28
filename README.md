@@ -41,7 +41,7 @@
 
 - **水墨出版物极简排版（v2.0 全新重构）**：纯中文排印，内置亮色 / 暗色双色主题（oklch 单色暖调水墨体系）、`EarlySummer` + `STIX` 衬线/无衬线切换，以及全站统一的「吸顶主栏 + `xl+`（1280px）右侧导航栏」三栏齐平布局
 - **首页竖向时间线与写作日历**：按年/月/日组织墨水脊线时间线，配备滚动推入式当前日期吸顶栏、懒加载月历 / 12 月选择器 / 365 天年度写作热力图、随机一天与 `?date=` / `?month=` 精确筛选
-- **沉浸阅读与单容器双标签目录**：文章顶部吸顶阅读栏（动态章节滚动槽 + 1.5px 阅读进度条）+ 桌面 `xl+` 双标签右侧栏（文章目录 / 合集目录），窄屏复用为单容器抽屉，文末附同日时间线反链与时间线/合集上下篇导航
+- **沉浸阅读与单容器双标签目录**：文章顶部静态元信息栏（主分类 / 合集徽标）+ 右下角聚合浮动操作组（返回列表 / 窄屏目录 / 阅读进度环回顶）+ 桌面 `xl+` 双标签右侧栏（文章目录 / 合集目录），窄屏复用为单容器抽屉，文末附同日时间线反链与时间线/合集上下篇导航
 - **体系化合集（Collections）**：支持按「持续更新 / 已完结」分组与「状态 × 体裁」正交组合筛选；详情页提供本地已读标记、继续阅读、可折叠编者长说明、标题实时筛选、正倒序切换与同步右侧定位栏
 - **Pagefind 多维分面全文检索**：支持关键词搜索、相关性/最新排序、多标签交集与年份动态计数筛选、全站 `/` / `Cmd+K` 快捷键以及返回导航分页与滚动位置恢复
 - **出版物风格关于页**：支持 `lead` / `motto` 卷首引言、自动统计 4 栏写作账本、年度文章分布、建站刊记与邮箱一键复制
@@ -75,10 +75,10 @@ npx degit BingqiangZhou/astro-retypeset-blog my-blog
 
 **方式三：从 Releases 下载稳定版本压缩包**
 
-前往 [GitHub Releases](https://github.com/BingqiangZhou/astro-retypeset-blog/releases) 下载最新版本的 **`Source code (zip)`** 解压使用，或按指定版本号浅克隆（如 `v2.0.1`）：
+前往 [GitHub Releases](https://github.com/BingqiangZhou/astro-retypeset-blog/releases) 下载最新版本的 **`Source code (zip)`** 解压使用，或按指定版本号浅克隆（如 `v2.0.2`）：
 
 ```bash
-git clone -b v2.0.1 --depth 1 https://github.com/BingqiangZhou/astro-retypeset-blog.git my-blog
+git clone -b v2.0.2 --depth 1 https://github.com/BingqiangZhou/astro-retypeset-blog.git my-blog
 ```
 
 ### 2. 安装依赖并本地预览

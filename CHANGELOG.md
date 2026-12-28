@@ -2,6 +2,18 @@
 
 本文件记录 **retypeset-zh** 主题的所有重要版本变更，格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与语义化版本规范（[SemVer](https://semver.org/lang/zh-CN/)）。
 
+## [v2.0.2] - 2026-12-29
+
+### 优化
+
+- **文章页顶栏静态化与右下角浮动操作组**：将文章页 `ArticleBar` 调整为随内容自然滚动的静态顶栏（并收紧标题与合集导航的 `scroll-margin-top`），同时在右下角 `BackToTopFloat` 聚合返回列表、窄屏目录与返回顶部操作，并在 `sticky-ui.ts` 中记录来源列表状态（返回首页 / 合集 / 标签 / 搜索）。
+- **全视口完整展示文章与合集摘要**：首页文章列表、动态分片列表、合集索引页及合集详情页在移动端与桌面端均完整展示摘要文本，移除窄屏隐藏与 `line-clamp-2` 截断，并统一列表标题字重。
+- **收紧移动端与平板顶栏及导航间距**：优化 `< lg` 视口下的页面顶部留白、`Header` / `Navbar` 垂直间距与主题按钮位置，减少首屏无效空白。
+
+### 维护
+
+- **升级 GitHub Pages 部署工作流至 Node 24 兼容版本**：更新 `.github/workflows/deploy.yml` 中的 `checkout@v7`、`pnpm/action-setup@v6`、`setup-node@v7`、`cache@v6`、`upload-pages-artifact@v5`（显式开启 `include-hidden-files: true` 保留 `.nojekyll`）与 `deploy-pages@v5`。
+
 ## [v2.0.1] - 2026-12-27
 
 ### 修复
