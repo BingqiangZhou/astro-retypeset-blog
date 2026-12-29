@@ -58,8 +58,9 @@ pin: 0              # 合集页置顶权重（0-99）
 
 ## 图片与排版工具
 
-- **静态图片**：建议放在 `public/assets/images/` 下并转为 WebP 格式；执行 `pnpm build` 时会自动运行 `pnpm apply-lqip` 生成模糊占位数据。
+- **静态图片**：建议放在 `public/assets/images/` 下并转为 WebP 格式；构建时会自动注入固有宽高与懒加载属性，避免布局偏移。
 - **中英文间距格式化**：运行 `pnpm format-posts` 可一键修正全部文章的中英文标点与空格（脚本会自动保护链接 URL 不被破坏）。
+- **内容体检**：运行 `pnpm check:posts` 可自动检查站内断链、本地图片存在性与 WebP 格式、CJK 加粗标点陷阱及孤立标签。
 
 ---
 

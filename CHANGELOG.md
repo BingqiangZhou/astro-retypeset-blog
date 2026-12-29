@@ -2,6 +2,23 @@
 
 本文件记录 **retypeset-zh** 主题的所有重要版本变更，格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与语义化版本规范（[SemVer](https://semver.org/lang/zh-CN/)）。
 
+## [v2.0.4] - 2026-12-30
+
+### 优化
+
+- **统一页面转场与消除加载重排**：将整站页面切换收敛为统一的 `160ms` `root` View Transition（`src/styles/transition.css`），移除基于元素位图变形的 `ListTransition.astro` 与分散的 `transition:name` 声明，避免多行中文标题拉伸变形并消除首屏重排抖动；在 `Layout.astro` 中补充轻量 `pointerdown` 预加载监听器以缩短点击/触控切换延迟，并为首页分片无限滚动增加内存缓存以加速后退恢复。
+- **搜索页首屏 SSR 与静态元数据分面解耦**：`/search/` 首屏直接服务端渲染最新 12 篇文章（`SEARCH_PAGE_SIZE`），并新增轻量字典压缩静态索引端点 `/search-index.json`（`src/utils/search-index.ts`），令默认浏览、无限滚动与多标签交集/年份动态计数筛选瞬间完成，仅在用户输入关键词时按需加载 Pagefind WASM 引擎。
+- **全站非文章页留白与视觉进一步净化**：移除首页、合集索引/详情、搜索、标签、关于页、404 页面与各右侧导航栏中的冗余分割线，并移除合集详情页顶部阅读进度条，与文章阅读页保持一致的极简水墨纸面观感。
+
+### 移除
+
+- **移除构建期 LQIP 模糊占位后处理**：删除 `scripts/apply-lqip.ts`、`src/assets/lqip-map.json`、`src/styles/lqip.css` 及 `pnpm apply-lqip` 脚本，精简构建管线（`pnpm build` 直接为 `astro check && astro build`）；图片布局稳定性继续由 `rehype-image-processor.mjs` 在构建期自动注入固有 `width`/`height` 与懒加载属性保障。
+- **移除 `src/components/Widgets/ListTransition.astro`**：由统一 `root` View Transition 替代。
+
+### 文档
+
+- 同步更新主题 `README.md`、`AGENTS.md` 以及内置示例内容（`src/content/about/about.md`、`hello-world.md`、`writing-guide.md`），移除过期的 LQIP 与 `ListTransition` 说明并补充静态搜索索引与统一转场架构说明。
+
 ## [v2.0.3] - 2026-12-29
 
 ### 优化

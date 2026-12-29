@@ -20,7 +20,7 @@ Key Astro 7 configuration notes:
 
 ```bash
 pnpm dev              # astro check + dev server (type errors block startup)
-pnpm build            # astro check + astro build + LQIP image optimization
+pnpm build            # astro check + astro build
 pnpm preview          # preview production build locally (includes Pagefind index)
 pnpm new-post <name>  # scaffold a post in src/content/posts/ (supports --collection / --tag)
 pnpm format-posts     # fix CJK punctuation/spacing across src/content/**/*.md
@@ -39,10 +39,11 @@ Both `pnpm dev` and `pnpm build` run `astro check`. A pre-commit hook runs
 - `astro.config.ts` — UnoCSS (Wind3), Sitemap, Pagefind, Shiki, and Remark/Rehype pipeline.
 - `src/ui.ts` — all Chinese UI strings.
 - `src/pages/index.astro`, `src/pages/home-feed/[page].json.ts`, and `src/pages/timeline-index.json.ts` — server-renders the first 30
-  regular posts (`HOME_INITIAL`) in a vertical ink-spine timeline, streams remaining chunks (`HOME_CHUNK = 30`) on scroll, and serves a lazy calendar/heatmap metadata index.
+  regular posts (`HOME_INITIAL`) in a vertical ink-spine timeline, streams remaining chunks (`HOME_CHUNK = 30`) on scroll (with `sessionStorage` + in-memory chunk cache restoration on Back navigation), and serves a lazy calendar/heatmap metadata index.
+- `src/pages/search/index.astro` and `src/pages/search-index.json.ts` — server-renders the first 12 posts (`SEARCH_PAGE_SIZE` in `src/utils/search-index.ts`) for instant paint and serves a compact static metadata index for infinite scroll and multi-tag/year facet filtering without waiting on Pagefind WASM (Pagefind loads on demand only when a keyword query is entered).
 - `src/utils/sticky-ui.ts` — shared client-side helpers for directional sticky-bar slots, `O(log N)` scroll-spy lookup, side-rail auto-scroll, local read tracking, and dialog focus management.
-- **Do not add static `transition:name` to list items (`PostItem.astro` / `PostList.astro`)**:
-  `ListTransition.astro` tags only the active row dynamically at runtime to avoid HTML bloat.
+- **Do not add `transition:name` to list items (`PostItem.astro` / `PostList.astro`) or post titles/dates**:
+  Astro inlines one ~2 KB `<style>` block per named element (bloating list HTML) and bitmap morphing distorts multi-line CJK titles. Page navigations use a single crisp `160ms` `root` View Transition (`src/styles/transition.css`), paired with `'hover'` prefetch and a lightweight `pointerdown` prefetch listener in `src/layouts/Layout.astro`.
 
 ## Content conventions
 
@@ -57,7 +58,7 @@ Both `pnpm dev` and `pnpm build` run `astro check`. A pre-commit hook runs
 - **About (`src/content/about/about.md`)**:
   - Optional frontmatter: `lead` (opening statement) and `motto` (italic epigraph). Mailto links in the body are automatically enhanced with a one-click copy button.
 - **Images**: Store static post images under `public/assets/images/` (WebP recommended).
-  `pnpm build` runs `scripts/apply-lqip.ts` to maintain `src/assets/lqip-map.json`.
+  `src/plugins/rehype-image-processor.mjs` injects intrinsic `width`/`height`, `decoding="async"`, and lazy loading at build time to prevent layout shifts.
 
 ## Troubleshooting
 

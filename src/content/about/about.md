@@ -12,4 +12,4 @@ motto: WRITE TO THINK, BUILD TO LEARN.
 
 ## 关于本站
 
-本站基于 [Astro](https://astro.build/) 与 **retypeset-zh** 主题构建，支持时间线日历与热力图、合集体系、Pagefind 多维分面搜索、首页分片加载与构建期 LQIP 图片占位。
+本站基于 [Astro](https://astro.build/) 与 **retypeset-zh** 主题构建，支持时间线日历与热力图、合集体系、静态索引 + Pagefind 多维分面搜索与首页分片加载等特性。

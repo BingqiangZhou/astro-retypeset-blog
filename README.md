@@ -39,13 +39,13 @@
 
 ## 特性
 
-- **水墨出版物极简排版（v2.0 全新重构）**：纯中文排印，内置亮色 / 暗色双色主题（oklch 单色暖调水墨体系）、`EarlySummer` + `STIX` 衬线/无衬线切换，以及桌面 `xl+`（1280px）三栏齐平布局（列表与索引页配备吸顶主栏与右侧导航栏，文章页无冗余分割线与顶栏干扰），移动端与桌面端均完整展示文章及合集摘要
+- **水墨出版物极简排版（v2.0 全新重构）**：纯中文排印，内置亮色 / 暗色双色主题（oklch 单色暖调水墨体系）、`EarlySummer` + `STIX` 衬线/无衬线切换，以及桌面 `xl+`（1280px）三栏齐平布局（列表与索引页配备吸顶主栏与右侧导航栏，全站去冗余分割线，阅读与浏览界面干净通透），移动端与桌面端均完整展示文章及合集摘要
 - **首页竖向时间线与写作日历**：按年/月/日组织墨水脊线时间线，配备滚动推入式当前日期吸顶栏、懒加载月历 / 12 月选择器 / 365 天年度写作热力图、随机一天与 `?date=` / `?month=` 精确筛选
 - **沉浸阅读与单容器双标签目录**：极简文章页头（元信息 + 标签 + 合集目录原位切换）+ 右下角浮动操作区（窄屏常驻目录 / 阅读进度环回顶）+ 桌面 `xl+` 双标签右侧栏（文章目录 / 合集目录），窄屏复用为单容器抽屉，文末附同日时间线反链、全部文章入口与时间线/合集上下篇导航
 - **体系化合集（Collections）**：支持按「持续更新 / 已完结」分组与「状态 × 体裁」正交组合筛选；详情页提供本地已读标记、继续阅读、可折叠编者长说明、标题实时筛选、正倒序切换与同步右侧定位栏
-- **Pagefind 多维分面全文检索**：支持关键词搜索、相关性/最新排序、多标签交集与年份动态计数筛选、全站 `/` / `Cmd+K` 快捷键以及返回导航分页与滚动位置恢复
+- **静态索引 + Pagefind 多维分面全文检索**：搜索页首屏 SSR 直出并通过紧凑静态索引（`/search-index.json`）即时驱动无限滚动与多标签交集/年份动态计数筛选，输入关键词时按需加载 Pagefind WASM 全文检索；支持相关性/最新排序、全站 `/` / `Cmd+K` 快捷键以及返回导航分页与滚动位置恢复
 - **出版物风格关于页**：支持 `lead` / `motto` 卷首引言、自动统计 4 栏写作账本、年度文章分布、建站刊记与邮箱一键复制
-- **轻量高性能与工程化**：首页分片无限滚动 + 动态 View Transitions + 构建期 LQIP 图片占位 + Shiki 双色高亮、KaTeX 公式、Mermaid 图表（点击放大）、独立表格滚动、标题锚点复制、中英文精读时长统计、OG 分享卡片、RSS/Atom/Sitemap 及内容体检脚本（`pnpm check:posts`）
+- **轻量高性能与工程化**：首页分片无限滚动 + 统一 `160ms` `root` View Transition 与 `pointerdown` 预加载 + WebP 图片自动补齐固有宽高与懒加载 + Shiki 双色高亮、KaTeX 公式、Mermaid 图表（点击放大）、独立表格滚动、标题锚点复制、中英文精读时长统计、OG 分享卡片、RSS/Atom/Sitemap 及内容体检脚本（`pnpm check:posts`）
 
 ## 快速开始
 
@@ -75,10 +75,10 @@ npx degit BingqiangZhou/astro-retypeset-blog my-blog
 
 **方式三：从 Releases 下载稳定版本压缩包**
 
-前往 [GitHub Releases](https://github.com/BingqiangZhou/astro-retypeset-blog/releases) 下载最新版本的 **`Source code (zip)`** 解压使用，或按指定版本号浅克隆（如 `v2.0.3`）：
+前往 [GitHub Releases](https://github.com/BingqiangZhou/astro-retypeset-blog/releases) 下载最新版本的 **`Source code (zip)`** 解压使用，或按指定版本号浅克隆（如 `v2.0.4`）：
 
 ```bash
-git clone -b v2.0.3 --depth 1 https://github.com/BingqiangZhou/astro-retypeset-blog.git my-blog
+git clone -b v2.0.4 --depth 1 https://github.com/BingqiangZhou/astro-retypeset-blog.git my-blog
 ```
 
 ### 2. 安装依赖并本地预览
@@ -108,7 +108,7 @@ pnpm dev
 | 命令 | 说明 |
 | --- | --- |
 | `pnpm dev` | 类型检查并启动本地开发服务器 |
-| `pnpm build` | 类型检查、生产构建并生成 LQIP 图片占位 |
+| `pnpm build` | 类型检查与生产构建（含 Pagefind 搜索索引与静态分片） |
 | `pnpm preview` | 本地预览生产构建结果（含 Pagefind 搜索） |
 | `pnpm new-post <文件名>` | 生成带标准 Frontmatter 的新文章（支持 `--collection` / `--tag`） |
 | `pnpm format-posts` | 一键修正全部 Markdown 文章的中英文标点与空格 |
@@ -119,7 +119,7 @@ pnpm dev
 
 - **新建文章**：在 `src/content/posts/` 下创建 `.md` 文件（或运行 `pnpm new-post my-post`）。必填 Frontmatter 为 `title`、`published`（`YYYY-MM-DD`）、`description`（1~300 字符）；正文中不要写一级标题 `#`。
 - **创建合集**：在 `src/content/collections/<slug>.md` 定义合集元数据（`title`、`description`、`status`、`sort`、`numbered` 等），并在对应文章 Frontmatter 中填写 `collection: <slug>` 和可选的 `collectionOrder`。
-- **文章配图**：放入 `public/assets/images/` 目录（推荐 WebP 格式），构建时自动注入 LQIP 模糊占位。
+- **文章配图**：放入 `public/assets/images/` 目录（推荐 WebP 格式），构建时自动注入图片固有宽高与懒加载属性，避免布局偏移。
 
 更多示例请直接参考内置的 `src/content/posts/hello-world.md` 与 `writing-guide.md`。
 
@@ -164,8 +164,7 @@ pnpm dev
 ├── scripts/
 │   ├── new-post.ts               # 新建文章脚手架
 │   ├── format-posts.ts           # CJK 排版空格格式化
-│   ├── check-posts.ts            # 文章断链与内容体检
-│   └── apply-lqip.ts             # 构建期图片 LQIP 占位生成
+│   └── check-posts.ts            # 文章断链与内容体检
 ├── src/
 │   ├── content/
 │   │   ├── posts/                # 博客文章（Markdown）
@@ -173,7 +172,7 @@ pnpm dev
 │   │   └── about/                # 关于页内容
 │   ├── components/               # 页面组件与交互小部件
 │   ├── layouts/                  # 页面布局与 SEO / OG Head
-│   ├── pages/                    # 路由、首页分片/时间线索引数据与 RSS/Atom/OG 端点
+│   ├── pages/                    # 路由、首页分片/时间线/搜索索引数据与 RSS/Atom/OG 端点
 │   ├── plugins/                  # 自定义 Remark / Rehype 插件
 │   ├── styles/                   # 全局样式与排版样式
 │   ├── utils/                    # 内容查询、合集聚合与工具函数
