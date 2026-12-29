@@ -2,6 +2,19 @@
 
 本文件记录 **retypeset-zh** 主题的所有重要版本变更，格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与语义化版本规范（[SemVer](https://semver.org/lang/zh-CN/)）。
 
+## [v2.0.3] - 2026-12-29
+
+### 优化
+
+- **文章页头部简化与合集目录原位切换**：移除文章顶栏（`ArticleBar`）与浮动返回按钮（`BackButton`），文章页移动端恢复显示主导航栏（带轻柔底边线）；文首元信息行右侧的合集胶囊按钮支持原位切换桌面 `xl+` 右栏「合集目录 / 文章目录」（附微光提示动效）与窄屏目录抽屉，目录交互与滚动高亮统一收敛至 `TOC.astro`，文末刊记新增「全部文章 →」入口。
+- **右下角浮动操作区精简**：窄屏文章目录浮钮（`< xl`）改为常驻可见，仅回顶进度按钮按滚动阈值渐显，同时释放桌面端右栏底部可用空间。
+- **文章页视觉留白净化**：移除文章元信息行、文末刊记、时间线上下篇导航与桌面目录头部的分割线，强化极简纸面阅读质感。
+- **页脚主题署名更新**：将页脚 `Powered by` 链接统一更新为 `astro-retypeset-blog`。
+
+### 移除
+
+- 移除冗余组件 `src/components/Widgets/ArticleBar.astro` 与 `src/components/Widgets/BackButton.astro`，以及 `src/utils/sticky-ui.ts` / `HomeInfiniteList.astro` 中不再使用的来源列表返回状态逻辑。
+
 ## [v2.0.2] - 2026-12-29
 
 ### 优化
