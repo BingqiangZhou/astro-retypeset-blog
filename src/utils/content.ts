@@ -1,6 +1,7 @@
 import type { CollectionEntry } from 'astro:content'
 import type { Post, PostTimelineContext } from '@/types'
 import { getCollection, render } from 'astro:content'
+import { isCoreTag, POST_CATEGORIES } from '@/taxonomy'
 import { memoize } from '@/utils/cache'
 
 const metaCache = new Map<string, { minutes: number, words?: number }>()
@@ -172,6 +173,68 @@ async function _getYearCounts() {
 export const getYearCounts = memoize(_getYearCounts)
 
 /**
+ * Group posts by their category
+ *
+ * @returns Map where keys are category names and values are arrays of posts in that category
+ */
+async function _getPostsGroupByCategories() {
+  const posts = await getPosts()
+  const categoryMap = new Map<string, Post[]>()
+
+  posts.forEach((post) => {
+    const category = post.data.category
+    if (!category) {
+      return
+    }
+    let categoryPosts = categoryMap.get(category)
+    if (!categoryPosts) {
+      categoryPosts = []
+      categoryMap.set(category, categoryPosts)
+    }
+    categoryPosts.push(post)
+  })
+
+  return categoryMap
+}
+
+export const getPostsGroupByCategories = memoize(_getPostsGroupByCategories)
+
+/**
+ * Get all non-empty categories in canonical taxonomy order
+ */
+async function _getAllCategories() {
+  const categoryMap = await getPostsGroupByCategories()
+  const ordered: string[] = []
+  for (const cat of POST_CATEGORIES) {
+    if (categoryMap.has(cat)) {
+      ordered.push(cat)
+    }
+  }
+  for (const cat of categoryMap.keys()) {
+    if (!ordered.includes(cat)) {
+      ordered.push(cat)
+    }
+  }
+  return ordered
+}
+
+export const getAllCategories = memoize(_getAllCategories)
+
+/**
+ * Get a map of category name to post count
+ */
+async function _getCategoryCounts() {
+  const categoryMap = await getPostsGroupByCategories()
+  const counts = new Map<string, number>()
+  for (const [category, posts] of categoryMap.entries()) {
+    counts.set(category, posts.length)
+  }
+  return counts
+}
+
+export const getCategoryCounts = memoize(_getCategoryCounts)
+
+/**
  * Get all posts that contain a specific tag
  *
  * @param tag The tag name to filter posts by
@@ -183,6 +246,56 @@ async function _getPostsByTag(tag: string) {
 }
 
 export const getPostsByTag = memoize(_getPostsByTag)
+
+/**
+ * Partition tags into recommended core topic anchors and open divergent tags,
+ * each sorted by post count descending (then zh-CN locale).
+ */
+export function partitionTags(
+  tags: string[],
+  tagCounts: Map<string, number>,
+): { coreTags: string[], divergentTags: string[] } {
+  const coreTags: string[] = []
+  const divergentTags: string[] = []
+
+  for (const tag of tags) {
+    if (isCoreTag(tag)) {
+      coreTags.push(tag)
+    }
+    else {
+      divergentTags.push(tag)
+    }
+  }
+
+  const byCountDesc = (a: string, b: string) =>
+    (tagCounts.get(b) ?? 0) - (tagCounts.get(a) ?? 0) || a.localeCompare(b, 'zh-CN')
+
+  coreTags.sort(byCountDesc)
+  divergentTags.sort(byCountDesc)
+
+  return { coreTags, divergentTags }
+}
+
+/**
+ * Get top co-occurring tags for a given tag
+ */
+export async function getRelatedTags(tag: string, limit = 8): Promise<{ tag: string, count: number }[]> {
+  const posts = await getPostsByTag(tag)
+  const counts = new Map<string, number>()
+
+  for (const post of posts) {
+    for (const other of post.data.tags ?? []) {
+      if (other !== tag) {
+        counts.set(other, (counts.get(other) ?? 0) + 1)
+      }
+    }
+  }
+
+  return Array.from(counts.entries())
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-CN'))
+    .slice(0, limit)
+    .map(([relatedTag, count]) => ({ tag: relatedTag, count }))
+}
 
 async function _getPostTimelineContextMap(): Promise<Map<string, PostTimelineContext>> {
   const posts = await getPosts()

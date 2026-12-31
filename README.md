@@ -43,7 +43,8 @@
 - **首页竖向时间线与写作日历**：按年/月/日组织墨水脊线时间线，配备滚动推入式当前日期吸顶栏、懒加载月历 / 12 月选择器 / 365 天年度写作热力图、随机一天与 `?date=` / `?month=` 精确筛选
 - **沉浸阅读与单容器双标签目录**：极简文章页头（元信息 + 标签 + 合集目录原位切换）+ 右下角浮动操作区（窄屏常驻目录 / 阅读进度环回顶）+ 桌面 `xl+` 双标签右侧栏（文章目录 / 合集目录），窄屏复用为单容器抽屉，文末附同日时间线反链、全部文章入口与时间线/合集上下篇导航
 - **体系化合集（Collections）**：支持按「持续更新 / 已完结」分组与「状态 × 体裁」正交组合筛选；详情页提供本地已读标记、继续阅读、可折叠编者长说明、标题实时筛选、正倒序切换与同步右侧定位栏
-- **静态索引 + Pagefind 多维分面全文检索**：搜索页首屏 SSR 直出并通过紧凑静态索引（`/search-index.json`）即时驱动无限滚动与多标签交集/年份动态计数筛选，输入关键词时按需加载 Pagefind WASM 全文检索；支持相关性/最新排序、全站 `/` / `Cmd+K` 快捷键以及返回导航分页与滚动位置恢复
+- **体裁 × 开放标签两层分类体系（v2.1 新增）**：在 `src/taxonomy.ts` 中统一维护受控单选「内容体裁（`category`）」与推荐「核心主题（`CORE_TAGS`）」，文章可自由组合任意发散标签；标签页支持页内体裁快筛、相关标签推荐与分区右栏实时过滤
+- **静态索引 + Pagefind 三维分面全文检索**：搜索页首屏 SSR 直出并通过紧凑静态索引（`/search-index.json`）即时驱动无限滚动与「年份 × 体裁 × 多标签交集」动态计数筛选（右栏/抽屉分区展示核心主题与可折叠发散标签，内置标签过滤框），输入关键词时按需加载 Pagefind WASM 全文检索；支持相关性/最新排序、全站 `/` / `Cmd+K` 快捷键以及返回导航分页与滚动位置恢复
 - **出版物风格关于页**：支持 `lead` / `motto` 卷首引言、自动统计 4 栏写作账本、年度文章分布、建站刊记与邮箱一键复制
 - **轻量高性能与工程化**：首页分片无限滚动 + 统一 `160ms` `root` View Transition 与 `pointerdown` 预加载 + WebP 图片自动补齐固有宽高与懒加载 + Shiki 双色高亮、KaTeX 公式、Mermaid 图表（点击放大）、独立表格滚动、标题锚点复制、中英文精读时长统计、OG 分享卡片、RSS/Atom/Sitemap 及内容体检脚本（`pnpm check:posts`）
 
@@ -75,10 +76,10 @@ npx degit BingqiangZhou/astro-retypeset-blog my-blog
 
 **方式三：从 Releases 下载稳定版本压缩包**
 
-前往 [GitHub Releases](https://github.com/BingqiangZhou/astro-retypeset-blog/releases) 下载最新版本的 **`Source code (zip)`** 解压使用，或按指定版本号浅克隆（如 `v2.0.4`）：
+前往 [GitHub Releases](https://github.com/BingqiangZhou/astro-retypeset-blog/releases) 下载最新版本的 **`Source code (zip)`** 解压使用，或按指定版本号浅克隆（如 `v2.1.0`）：
 
 ```bash
-git clone -b v2.0.4 --depth 1 https://github.com/BingqiangZhou/astro-retypeset-blog.git my-blog
+git clone -b v2.1.0 --depth 1 https://github.com/BingqiangZhou/astro-retypeset-blog.git my-blog
 ```
 
 ### 2. 安装依赖并本地预览
@@ -94,11 +95,12 @@ pnpm dev
 
 ## 个性化配置清单
 
-部署前请按需修改以下 4 处文件：
+部署前请按需修改以下 5 处文件：
 
 | 文件 | 需要修改的内容 |
 | --- | --- |
 | `src/config.ts` | 站点标题、副标题、简介、作者名、部署域名 `site.url`、路径前缀 `site.base`、配色、页脚社交链接与建站年份 |
+| `src/taxonomy.ts` | 内容体裁列表（`POST_CATEGORIES`）、推荐核心主题锚点（`CORE_TAGS` 及其简介）与常用术语拼写提示 |
 | `src/content/about/about.md` | 你的个人简介、联系方式以及可选的 `lead`（卷首导语）/ `motto`（格言）Frontmatter |
 | `public/icons/` | 替换网站图标 `favicon.svg`（或改为 `.png`/`.ico` 并同步更新 `src/config.ts`）、默认分享图 `og-default.png` 与 OG Logo `og-logo.png` |
 | `src/content/posts/` & `collections/` | 删除内置的两篇示例文章与示例合集，开始写入你的内容 |
@@ -110,14 +112,14 @@ pnpm dev
 | `pnpm dev` | 类型检查并启动本地开发服务器 |
 | `pnpm build` | 类型检查与生产构建（含 Pagefind 搜索索引与静态分片） |
 | `pnpm preview` | 本地预览生产构建结果（含 Pagefind 搜索） |
-| `pnpm new-post <文件名>` | 生成带标准 Frontmatter 的新文章（支持 `--collection` / `--tag`） |
+| `pnpm new-post <文件名>` | 生成带标准 Frontmatter 的新文章（支持 `--category` / `--tag` / `--collection`） |
 | `pnpm format-posts` | 一键修正全部 Markdown 文章的中英文标点与空格 |
-| `pnpm check:posts` | 体检全站文章断链、图片完整/格式、CJK 加粗陷阱与孤立标签 |
+| `pnpm check:posts` | 体检全站文章体裁/标签合规、站内断链、图片完整/格式与 CJK 加粗陷阱 |
 | `pnpm lint` / `pnpm lint:fix` | 运行 ESLint 代码检查 / 自动修复 |
 
 ## 写作与合集
 
-- **新建文章**：在 `src/content/posts/` 下创建 `.md` 文件（或运行 `pnpm new-post my-post`）。必填 Frontmatter 为 `title`、`published`（`YYYY-MM-DD`）、`description`（1~300 字符）；正文中不要写一级标题 `#`。
+- **新建文章**：在 `src/content/posts/` 下创建 `.md` 文件（或运行 `pnpm new-post my-post --category 实践记录 --tag 效率工具,Astro`）。必填 Frontmatter 为 `title`、`published`（`YYYY-MM-DD`）、`description`（1~300 字符）、`category`（受控体裁，定义于 `src/taxonomy.ts`）与 `tags`（至少 1 个主题标签，支持核心主题 + 自由发散标签）；正文中不要写一级标题 `#`。
 - **创建合集**：在 `src/content/collections/<slug>.md` 定义合集元数据（`title`、`description`、`status`、`sort`、`numbered` 等），并在对应文章 Frontmatter 中填写 `collection: <slug>` 和可选的 `collectionOrder`。
 - **文章配图**：放入 `public/assets/images/` 目录（推荐 WebP 格式），构建时自动注入图片固有宽高与懒加载属性，避免布局偏移。
 
@@ -177,6 +179,7 @@ pnpm dev
 │   ├── styles/                   # 全局样式与排版样式
 │   ├── utils/                    # 内容查询、合集聚合与工具函数
 │   ├── config.ts                 # 站点信息与主题配置
+│   ├── taxonomy.ts               # 内容体裁、核心主题与标签校验配置
 │   ├── content.config.ts         # 内容集合 Zod Schema
 │   └── ui.ts                     # 中文界面文案
 └── astro.config.ts               # Astro 7 与插件配置

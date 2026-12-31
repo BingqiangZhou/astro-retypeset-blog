@@ -4,14 +4,24 @@ import SearchRail from '@/components/Widgets/SearchRail.astro'
 import Layout from '@/layouts/Layout.astro'
 import { ui } from '@/ui'
 import { getCollections } from '@/utils/collections'
-import { getAllTags, getPosts, getTagCounts, getYearCounts } from '@/utils/content'
+import {
+  getAllCategories,
+  getAllTags,
+  getCategoryCounts,
+  getPosts,
+  getTagCounts,
+  getYearCounts,
+  partitionTags,
+} from '@/utils/content'
 import { getPostDescription } from '@/utils/description'
 import { formatUtcIsoDate } from '@/utils/home-feed'
 import { withBase } from '@/utils/page'
 import { SEARCH_PAGE_SIZE } from '@/utils/search-index'
 
-const [posts, allTags, tagCounts, yearCounts, collections] = await Promise.all([
+const [posts, allCategories, categoryCounts, allTags, tagCounts, yearCounts, collections] = await Promise.all([
   getPosts(),
+  getAllCategories(),
+  getCategoryCounts(),
   getAllTags(),
   getTagCounts(),
   getYearCounts(),
@@ -27,20 +37,24 @@ for (const col of collections) {
   }
 }
 
+const { coreTags, divergentTags } = partitionTags(allTags, tagCounts)
 const totalPosts = posts.length
 const initialPosts = posts.slice(0, SEARCH_PAGE_SIZE)
 ---
 
 <Layout
   postTitle={ui.search}
-  postDescription="按关键词、标签或年份检索站内文章"
+  postDescription="按关键词、体裁、标签或年份检索站内文章"
 >
   {/* Solid flush sticky search bar (102.67px aligned) */}
   <SearchBar totalPosts={totalPosts} />
 
   {/* Desktop xl+ ink-spine facet rail + narrow quick strip & filter drawer */}
   <SearchRail
-    tags={allTags}
+    categories={allCategories}
+    categoryCounts={categoryCounts}
+    coreTags={coreTags}
+    divergentTags={divergentTags}
     tagCounts={tagCounts}
     yearCounts={yearCounts}
     totalPosts={totalPosts}
@@ -82,11 +96,11 @@ const initialPosts = posts.slice(0, SEARCH_PAGE_SIZE)
       {initialPosts.map((post) => {
         const slug = post.data.abbrlink || post.id
         const publishedIso = formatUtcIsoDate(post.data.published)
-        const primaryTag = post.data.tags?.[0] ?? ''
-        const secondaryTags = (post.data.tags ?? []).filter(t => t !== primaryTag)
+        const category = post.data.category ?? ''
+        const topicTags = post.data.tags ?? []
         const colInfo = postCollectionMap.get(post.id)
         const summary = getPostDescription(post, 'list').trim()
-        const hasMeta = Boolean(publishedIso || primaryTag || secondaryTags.length > 0 || colInfo)
+        const hasMeta = Boolean(publishedIso || category || topicTags.length > 0 || colInfo)
 
         return (
           <li
@@ -113,20 +127,20 @@ const initialPosts = posts.slice(0, SEARCH_PAGE_SIZE)
                     {publishedIso}
                   </span>
                 )}
-                {publishedIso && (primaryTag || secondaryTags.length > 0 || colInfo) && (
+                {publishedIso && (category || topicTags.length > 0 || colInfo) && (
                   <span class="select-none opacity-35" aria-hidden="true" data-result-sep>·</span>
                 )}
-                {primaryTag && (
+                {category && (
                   <span class="c-secondary/90" data-result-category>
-                    {primaryTag}
+                    {category}
                   </span>
                 )}
-                {secondaryTags.length > 0 && (
+                {topicTags.length > 0 && (
                   <span
                     class="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 text-3 c-secondary/60"
                     data-result-tags
                   >
-                    {secondaryTags.map(tg => (
+                    {topicTags.map(tg => (
                       <span>#{tg}</span>
                     ))}
                   </span>
@@ -155,13 +169,13 @@ const initialPosts = posts.slice(0, SEARCH_PAGE_SIZE)
       })}
     </ul>
 
-    {/* Cold-load guard: hide SSR default rows synchronously before first paint when URL carries ?q=/?tag=/?year= */}
+    {/* Cold-load guard: hide SSR default rows synchronously before first paint when URL carries ?q=/?category=/?tag=/?year= */}
     <script is:inline>
       (() => {
         if (!location.search)
           return
         const p = new URLSearchParams(location.search)
-        if ((p.get('q') || '').trim() || (p.get('tag') || '').trim() || (p.get('year') || '').trim()) {
+        if ((p.get('q') || '').trim() || (p.get('category') || '').trim() || (p.get('tag') || '').trim() || (p.get('year') || '').trim()) {
           const list = document.getElementById('search-results')
           if (list && list.dataset.ssrDefault === 'true') {
             list.replaceChildren()
@@ -285,7 +299,7 @@ interface CardRenderData {
   title: string
   date: string
   category: string
-  secondaryTags: string[]
+  tags: string[]
   collectionTitle: string
   collectionSlug: string
   excerptText?: string
@@ -315,6 +329,7 @@ function hasSearchQueryParams(search: string): boolean {
   const params = new URLSearchParams(search)
   return Boolean(
     params.get('q')?.trim()
+    || params.get('category')?.trim()
     || params.get('tag')?.trim()
     || params.get('year')?.trim(),
   )
@@ -466,11 +481,23 @@ function initSearch() {
 
   const totalPostsCount = Number.parseInt(totalPosts, 10) || 0
   const sortButtons = Array.from(sortRoot.querySelectorAll<HTMLButtonElement>('button[data-sort]'))
+  const categoryButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('button[data-search-category]'))
   const tagLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('a[data-search-tag]'))
   const yearButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('button[data-search-year]'))
   const narrowAllBtn = document.querySelector<HTMLButtonElement>('[data-narrow-all]')
+  const tagFilterInputs = Array.from(document.querySelectorAll<HTMLInputElement>('input[data-tag-filter-input]'))
+  const tagFilterQuery: Record<'rail' | 'drawer', string> = { rail: '', drawer: '' }
+  const divergentExpanded: Record<'rail' | 'drawer', boolean> = { rail: false, drawer: false }
 
   // Snapshot initial SSR counts so unfiltered state restores cleanly
+  const initialCategoryCounts = new Map<string, number>()
+  for (const btn of categoryButtons) {
+    const cat = btn.dataset.searchCategory
+    const countNode = btn.querySelector<HTMLElement>('[data-category-count]')
+    if (cat && countNode && !initialCategoryCounts.has(cat)) {
+      initialCategoryCounts.set(cat, Number.parseInt(countNode.textContent ?? '0', 10) || 0)
+    }
+  }
   const initialTagCounts = new Map<string, number>()
   for (const el of tagLinks) {
     const tag = el.dataset.searchTag
@@ -487,9 +514,11 @@ function initSearch() {
       initialYearCounts.set(yr, Number.parseInt(countNode.textContent ?? '0', 10) || 0)
     }
   }
+  const validCategorySet = new Set(initialCategoryCounts.keys())
   const validTagSet = new Set(initialTagCounts.keys())
   const validYearSet = new Set(initialYearCounts.keys())
 
+  let activeCategory = ''
   let activeTags: string[] = []
   let activeYear = ''
   let sortMode: 'relevance' | 'date' = 'relevance'
@@ -502,6 +531,81 @@ function initSearch() {
   let shownCount = 0
   let loadingMore = false
   let isComposing = false
+
+  const syncTagSurfaceVisibility = (surface: 'rail' | 'drawer') => {
+    const query = tagFilterQuery[surface].trim().toLowerCase()
+    const expanded = divergentExpanded[surface]
+    const clearBtn = document.querySelector<HTMLButtonElement>(`[data-tag-filter-clear="${surface}"]`)
+    if (clearBtn) {
+      clearBtn.classList.toggle('hidden', !query)
+    }
+
+    let coreVisible = 0
+    let divergentVisible = 0
+    let hiddenOverflowCount = 0
+
+    for (const el of tagLinks) {
+      if (el.dataset.tagSurface !== surface) {
+        continue
+      }
+      const tag = el.dataset.searchTag ?? ''
+      const kind = el.dataset.tagKind
+      const isOverflow = el.dataset.tagOverflow === 'true'
+      const isAct = activeTags.includes(tag)
+      const matchesQuery = !query || tag.toLowerCase().includes(query)
+
+      if (kind === 'divergent') {
+        const show = matchesQuery && (Boolean(query) || expanded || !isOverflow || isAct)
+        el.classList.toggle('hidden', !show)
+        if (show) {
+          divergentVisible++
+        }
+        else if (!query && isOverflow && !isAct) {
+          hiddenOverflowCount++
+        }
+      }
+      else {
+        el.classList.toggle('hidden', !matchesQuery)
+        if (matchesQuery) {
+          coreVisible++
+        }
+      }
+    }
+
+    const coreGroup = document.querySelector<HTMLElement>(`[data-tag-group="core"][data-tag-group-surface="${surface}"]`)
+    if (coreGroup) {
+      coreGroup.classList.toggle('hidden', coreVisible === 0)
+    }
+    const divergentGroup = document.querySelector<HTMLElement>(`[data-tag-group="divergent"][data-tag-group-surface="${surface}"]`)
+    if (divergentGroup) {
+      divergentGroup.classList.toggle('hidden', divergentVisible === 0)
+    }
+
+    const toggleBtn = document.querySelector<HTMLButtonElement>(`[data-toggle-more-tags="${surface}"]`)
+    if (toggleBtn) {
+      const labelExpand = toggleBtn.dataset.labelExpand ?? '展开其余 {n} 个'
+      const labelCollapse = toggleBtn.dataset.labelCollapse ?? '收起长尾'
+      if (query) {
+        toggleBtn.classList.add('hidden')
+      }
+      else if (expanded) {
+        toggleBtn.classList.remove('hidden')
+        toggleBtn.textContent = labelCollapse
+      }
+      else if (hiddenOverflowCount > 0) {
+        toggleBtn.classList.remove('hidden')
+        toggleBtn.textContent = labelExpand.replace('{n}', String(hiddenOverflowCount))
+      }
+      else {
+        toggleBtn.classList.add('hidden')
+      }
+    }
+
+    const emptyNotice = document.querySelector<HTMLElement>(`[data-tag-filter-empty="${surface}"]`)
+    if (emptyNotice) {
+      emptyNotice.classList.toggle('hidden', coreVisible + divergentVisible > 0)
+    }
+  }
 
   const moreObserver = 'IntersectionObserver' in window
     ? new IntersectionObserver((entries) => {
@@ -556,7 +660,12 @@ function initSearch() {
       ? ''
       : msgResultCount.replace('{n}', String(n))
     countEl.textContent = text
-    const showMobile = n !== null && (input.value.trim().length > 0 || activeTags.length > 0 || Boolean(activeYear))
+    const showMobile = n !== null && (
+      input.value.trim().length > 0
+      || Boolean(activeCategory)
+      || activeTags.length > 0
+      || Boolean(activeYear)
+    )
     mobileCountEl.textContent = text
       ? `共 ${text}`
       : ''
@@ -579,10 +688,11 @@ function initSearch() {
   }
 
   const renderFacetControls = (
+    categoryCountsMap?: Record<string, number>,
     tagCountsMap?: Record<string, number>,
     yearCountsMap?: Record<string, number>,
   ) => {
-    const activeCount = activeTags.length + (activeYear ? 1 : 0)
+    const activeCount = (activeCategory ? 1 : 0) + activeTags.length + (activeYear ? 1 : 0)
 
     // Update rail / drawer reset buttons & narrow trigger badge
     if (railSummaryEl && railResetBtn) {
@@ -630,6 +740,27 @@ function initSearch() {
       }
     }
 
+    // Update category buttons
+    for (const btn of categoryButtons) {
+      const cat = btn.dataset.searchCategory ?? ''
+      const isAct = cat === activeCategory
+      btn.classList.toggle('is-active', isAct)
+      btn.classList.toggle('border-transparent', isAct)
+      btn.classList.toggle('border-secondary/15', !isAct)
+      btn.setAttribute('aria-pressed', String(isAct))
+
+      if (cat) {
+        const countNode = btn.querySelector<HTMLElement>('[data-category-count]')
+        const cnt = categoryCountsMap
+          ? (categoryCountsMap[cat] ?? 0)
+          : (initialCategoryCounts.get(cat) ?? 0)
+        if (countNode) {
+          countNode.textContent = String(cnt)
+        }
+        btn.classList.toggle('opacity-35', cnt === 0 && !isAct)
+      }
+    }
+
     // Update all tag links across rail, drawer, and narrow strip
     for (const el of tagLinks) {
       const tag = el.dataset.searchTag ?? ''
@@ -662,6 +793,9 @@ function initSearch() {
       }
     }
 
+    syncTagSurfaceVisibility('rail')
+    syncTagSurfaceVisibility('drawer')
+
     // Render Active Filter Chips bar above results
     activeFiltersEl.replaceChildren()
     if (activeCount === 0) {
@@ -677,6 +811,15 @@ function initSearch() {
     label.className = 'c-secondary/60'
     label.textContent = labelActive
     activeFiltersEl.appendChild(label)
+
+    if (activeCategory) {
+      const chip = document.createElement('button')
+      chip.type = 'button'
+      chip.dataset.removeCategory = activeCategory
+      chip.className = 'tl-count-badge inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-0.5 text-3 transition-opacity hover:opacity-80'
+      chip.textContent = `${activeCategory} ×`
+      activeFiltersEl.appendChild(chip)
+    }
 
     for (const tag of activeTags) {
       const chip = document.createElement('button')
@@ -723,7 +866,7 @@ function initSearch() {
     emptyTitleEl.textContent = query
       ? `未找到与「${query}」匹配的文章`
       : msgNoResults
-    const hasAnyCondition = Boolean(query || activeTags.length > 0 || activeYear)
+    const hasAnyCondition = Boolean(query || activeCategory || activeTags.length > 0 || activeYear)
     emptyActionsEl.classList.toggle('hidden', !hasAnyCondition)
     emptyActionsEl.classList.toggle('flex', hasAnyCondition)
   }
@@ -755,11 +898,11 @@ function initSearch() {
       categoryEl.textContent = card.category
       categoryEl.classList.remove('hidden')
     }
-    if (sepEl && card.date && (card.category || card.secondaryTags.length > 0 || card.collectionTitle)) {
+    if (sepEl && card.date && (card.category || card.tags.length > 0 || card.collectionTitle)) {
       sepEl.classList.remove('hidden')
     }
-    if (tagsEl && card.secondaryTags.length > 0) {
-      for (const tg of card.secondaryTags) {
+    if (tagsEl && card.tags.length > 0) {
+      for (const tg of card.tags) {
         const sp = document.createElement('span')
         sp.textContent = `#${tg}`
         tagsEl.appendChild(sp)
@@ -775,7 +918,7 @@ function initSearch() {
       collectionEl.classList.remove('hidden')
       collectionEl.classList.add('inline-flex')
     }
-    if (metaEl && !card.date && !card.category && card.secondaryTags.length === 0 && !card.collectionTitle) {
+    if (metaEl && !card.date && !card.category && card.tags.length === 0 && !card.collectionTitle) {
       metaEl.classList.add('hidden')
     }
 
@@ -802,7 +945,7 @@ function initSearch() {
       title: post.title,
       date: post.date,
       category: post.category,
-      secondaryTags: post.tags.filter(t => t !== post.category),
+      tags: post.tags,
       collectionTitle: post.collectionTitle,
       collectionSlug: post.collectionSlug,
       excerptText: post.description.trim(),
@@ -820,7 +963,7 @@ function initSearch() {
       title: data.meta.title || data.url,
       date: data.meta.date ?? '',
       category: categoryVal,
-      secondaryTags: allTagsList.filter(t => t !== categoryVal),
+      tags: allTagsList,
       collectionTitle: data.meta.collection ?? '',
       collectionSlug: data.meta.collectionSlug ?? '',
       excerptText: currentBrowse
@@ -832,12 +975,15 @@ function initSearch() {
     })
   }
 
-  // Keep ?q=, ?tag=, ?year=, and ?sort= in the address bar
+  // Keep ?q=, ?category=, ?tag=, ?year=, and ?sort= in the address bar
   const syncUrl = () => {
     const params = new URLSearchParams()
     const query = input.value.trim()
     if (query) {
       params.set('q', query)
+    }
+    if (activeCategory) {
+      params.set('category', activeCategory)
     }
     if (activeTags.length > 0) {
       params.set('tag', activeTags.join(','))
@@ -865,11 +1011,11 @@ function initSearch() {
     const token = ++searchToken
     const query = input.value.trim()
     const browse = !query
-    const isUnfilteredBrowse = browse && activeTags.length === 0 && !activeYear
+    const isUnfilteredBrowse = browse && !activeCategory && activeTags.length === 0 && !activeYear
 
     syncInputChrome()
 
-    // Browse & Tag/Year Filter Mode: powered by SSR + lightweight /search-index.json
+    // Browse & Category/Tag/Year Filter Mode: powered by SSR + lightweight /search-index.json
     // (0 Pagefind WASM / full-text .pf_fragment requests).
     if (browse) {
       // Fast path: unfiltered initial SSR rows are already painted in the DOM
@@ -878,7 +1024,7 @@ function initSearch() {
         const wantLimit = Math.max(SEARCH_PAGE_SIZE, restoreOptions?.initialLimit ?? SEARCH_PAGE_SIZE)
 
         setStatus('')
-        renderFacetControls(undefined, undefined)
+        renderFacetControls(undefined, undefined, undefined)
         renderSortControls(false)
         setCountDisplay(totalPostsCount)
         showEmpty(totalPostsCount === 0)
@@ -939,15 +1085,16 @@ function initSearch() {
       if (allPosts) {
         const {
           posts: matched,
+          categoryCounts: nextCategoryCounts,
           tagCounts: nextTagCounts,
           yearCounts: nextYearCounts,
-        } = filterSearchPosts(allPosts, activeTags, activeYear)
+        } = filterSearchPosts(allPosts, activeCategory, activeTags, activeYear)
 
         if (isUnfilteredBrowse) {
-          renderFacetControls(undefined, undefined)
+          renderFacetControls(undefined, undefined, undefined)
         }
         else {
-          renderFacetControls(nextTagCounts, nextYearCounts)
+          renderFacetControls(nextCategoryCounts, nextTagCounts, nextYearCounts)
         }
 
         setCountDisplay(matched.length)
@@ -1002,16 +1149,24 @@ function initSearch() {
       return
     }
 
-    const filters: Record<string, unknown> = {}
-    if (activeTags.length === 1) {
-      filters.tag = activeTags[0]
+    const buildPagefindFilters = (opts: { includeCategory: boolean, includeYear: boolean }) => {
+      const f: Record<string, unknown> = {}
+      if (opts.includeCategory && activeCategory) {
+        f.category = activeCategory
+      }
+      if (activeTags.length === 1) {
+        f.tag = activeTags[0]
+      }
+      else if (activeTags.length > 1) {
+        f.tag = { all: activeTags }
+      }
+      if (opts.includeYear && activeYear) {
+        f.year = activeYear
+      }
+      return f
     }
-    else if (activeTags.length > 1) {
-      filters.tag = { all: activeTags }
-    }
-    if (activeYear) {
-      filters.year = activeYear
-    }
+
+    const filters = buildPagefindFilters({ includeCategory: true, includeYear: true })
     if (isUnfilteredBrowse) {
       filters.type = 'post'
     }
@@ -1024,24 +1179,29 @@ function initSearch() {
       searchOptions.sort = { date: 'desc' }
     }
 
-    // When both activeYear and activeTags are set, run a parallel lightweight count query
-    // without year filter so other year pills still display accurate selectable counts.
-    const yearCountPromise = activeYear && activeTags.length > 0
-      ? pagefind.search(browse ? null : query, {
-          filters: {
-            tag: activeTags.length === 1
-              ? activeTags[0]
-              : { all: activeTags },
-          },
-        })
+    // Parallel lightweight count probes when single-select facets are active so
+    // sibling category / year pills always display accurate switchable counts.
+    const categoryProbeFilters = buildPagefindFilters({ includeCategory: false, includeYear: true })
+    const categoryCountPromise = activeCategory
+      ? pagefind.search(browse ? null : query, Object.keys(categoryProbeFilters).length > 0
+          ? { filters: categoryProbeFilters }
+          : undefined)
       : null
 
-    const [search, yearProbe] = await Promise.all([
+    const yearProbeFilters = buildPagefindFilters({ includeCategory: true, includeYear: false })
+    const yearCountPromise = activeYear && (Boolean(activeCategory) || activeTags.length > 0)
+      ? pagefind.search(browse ? null : query, Object.keys(yearProbeFilters).length > 0
+          ? { filters: yearProbeFilters }
+          : undefined)
+      : null
+
+    const [search, categoryProbe, yearProbe] = await Promise.all([
       browse
         ? pagefind.search(null, searchOptions)
         : pagefind.search(query, Object.keys(searchOptions).length > 0
             ? searchOptions
             : undefined),
+      categoryCountPromise ?? Promise.resolve(null),
       yearCountPromise ?? Promise.resolve(null),
     ])
 
@@ -1053,14 +1213,17 @@ function initSearch() {
 
     // Update dynamic facet counts from Pagefind
     if (isUnfilteredBrowse) {
-      renderFacetControls(undefined, undefined)
+      renderFacetControls(undefined, undefined, undefined)
     }
     else {
+      const nextCategoryCounts = activeCategory
+        ? (categoryProbe?.filters?.category ?? search.totalFilters?.category ?? {})
+        : (search.filters?.category ?? {})
       const nextTagCounts = search.filters?.tag ?? {}
       const nextYearCounts = activeYear
         ? (yearProbe?.filters?.year ?? search.totalFilters?.year ?? {})
         : (search.filters?.year ?? {})
-      renderFacetControls(nextTagCounts, nextYearCounts)
+      renderFacetControls(nextCategoryCounts, nextTagCounts, nextYearCounts)
     }
 
     setCountDisplay(search.results.length)
@@ -1114,8 +1277,8 @@ function initSearch() {
           if (token !== searchToken || !allPosts) {
             return
           }
-          const filtered = activeTags.length > 0 || activeYear
-            ? filterSearchPosts(allPosts, activeTags, activeYear).posts
+          const filtered = activeCategory || activeTags.length > 0 || activeYear
+            ? filterSearchPosts(allPosts, activeCategory, activeTags, activeYear).posts
             : allPosts
           currentLocalPosts = filtered
           expectedTotal = filtered.length
@@ -1146,6 +1309,18 @@ function initSearch() {
     }
   }
 
+  const toggleCategory = (cat: string) => {
+    if (cat && !validCategorySet.has(cat)) {
+      return
+    }
+    activeCategory = activeCategory === cat
+      ? ''
+      : cat
+    clearTimeout(debounceTimer)
+    syncUrl()
+    void runSearch()
+  }
+
   const toggleTag = (tag: string) => {
     if (!validTagSet.has(tag)) {
       return
@@ -1171,6 +1346,7 @@ function initSearch() {
   }
 
   const resetFilters = () => {
+    activeCategory = ''
     activeTags = []
     activeYear = ''
     clearTimeout(debounceTimer)
@@ -1180,6 +1356,7 @@ function initSearch() {
 
   const clearAll = () => {
     input.value = ''
+    activeCategory = ''
     activeTags = []
     activeYear = ''
     sortMode = 'relevance'
@@ -1256,6 +1433,13 @@ function initSearch() {
       return
     }
 
+    // Category buttons
+    const categoryBtn = event.target.closest<HTMLButtonElement>('button[data-search-category]')
+    if (categoryBtn) {
+      toggleCategory(categoryBtn.dataset.searchCategory ?? '')
+      return
+    }
+
     // Year buttons
     const yearBtn = event.target.closest<HTMLButtonElement>('button[data-search-year]')
     if (yearBtn) {
@@ -1264,6 +1448,11 @@ function initSearch() {
     }
 
     // Active chip removal
+    const removeCategoryBtn = event.target.closest<HTMLButtonElement>('button[data-remove-category]')
+    if (removeCategoryBtn) {
+      toggleCategory('')
+      return
+    }
     const removeTagBtn = event.target.closest<HTMLButtonElement>('button[data-remove-tag]')
     if (removeTagBtn) {
       toggleTag(removeTagBtn.dataset.removeTag ?? '')
@@ -1272,6 +1461,31 @@ function initSearch() {
     const removeYearBtn = event.target.closest<HTMLButtonElement>('button[data-remove-year]')
     if (removeYearBtn) {
       toggleYear('')
+      return
+    }
+
+    // Tag rail / drawer filter clear & expand-more toggles
+    const clearTagFilterBtn = event.target.closest<HTMLButtonElement>('[data-tag-filter-clear]')
+    if (clearTagFilterBtn) {
+      const surface = clearTagFilterBtn.dataset.tagFilterClear as 'rail' | 'drawer'
+      if (surface === 'rail' || surface === 'drawer') {
+        tagFilterQuery[surface] = ''
+        const filterInput = document.querySelector<HTMLInputElement>(`input[data-tag-filter-input="${surface}"]`)
+        if (filterInput) {
+          filterInput.value = ''
+          filterInput.focus()
+        }
+        syncTagSurfaceVisibility(surface)
+      }
+      return
+    }
+    const toggleMoreBtn = event.target.closest<HTMLButtonElement>('[data-toggle-more-tags]')
+    if (toggleMoreBtn) {
+      const surface = toggleMoreBtn.dataset.toggleMoreTags as 'rail' | 'drawer'
+      if (surface === 'rail' || surface === 'drawer') {
+        divergentExpanded[surface] = !divergentExpanded[surface]
+        syncTagSurfaceVisibility(surface)
+      }
       return
     }
 
@@ -1312,6 +1526,22 @@ function initSearch() {
     }
   }
 
+  const onTagFilterInput = (event: Event) => {
+    const el = event.currentTarget
+    if (!(el instanceof HTMLInputElement)) {
+      return
+    }
+    const surface = el.dataset.tagFilterInput as 'rail' | 'drawer'
+    if (surface === 'rail' || surface === 'drawer') {
+      tagFilterQuery[surface] = el.value
+      syncTagSurfaceVisibility(surface)
+    }
+  }
+
+  for (const filterInput of tagFilterInputs) {
+    filterInput.addEventListener('input', onTagFilterInput)
+  }
+
   input.addEventListener('input', onInput)
   input.addEventListener('compositionstart', onCompositionStart)
   input.addEventListener('compositionend', onCompositionEnd)
@@ -1326,6 +1556,9 @@ function initSearch() {
 
   cleanupListeners = () => {
     setDrawerOpen(false)
+    for (const filterInput of tagFilterInputs) {
+      filterInput.removeEventListener('input', onTagFilterInput)
+    }
     input.removeEventListener('input', onInput)
     input.removeEventListener('compositionstart', onCompositionStart)
     input.removeEventListener('compositionend', onCompositionEnd)
@@ -1352,9 +1585,14 @@ function initSearch() {
     catch {}
   }
 
-  // Restore initial state from URL (?q=, ?tag=a,b, ?year=, ?sort=)
+  // Restore initial state from URL (?q=, ?category=, ?tag=a,b, ?year=, ?sort=)
   const params = new URLSearchParams(location.search)
   input.value = params.get('q') ?? ''
+
+  const categoryParam = params.get('category') ?? ''
+  activeCategory = validCategorySet.has(categoryParam)
+    ? categoryParam
+    : ''
 
   const rawTagParam = params.get('tag') ?? ''
   activeTags = rawTagParam
@@ -1372,11 +1610,11 @@ function initSearch() {
     : 'relevance'
 
   // Only show full-corpus count upfront when unfiltered; avoid flashing total on filtered URLs
-  const hasInitialFilter = Boolean(input.value.trim() || activeTags.length > 0 || activeYear)
+  const hasInitialFilter = Boolean(input.value.trim() || activeCategory || activeTags.length > 0 || activeYear)
   setCountDisplay(hasInitialFilter
     ? null
     : totalPostsCount)
-  renderFacetControls(undefined, undefined)
+  renderFacetControls(undefined, undefined, undefined)
   updateScrollBorder()
 
   if (!input.value.trim()) {

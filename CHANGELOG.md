@@ -2,6 +2,27 @@
 
 本文件记录 **retypeset-zh** 主题的所有重要版本变更，格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与语义化版本规范（[SemVer](https://semver.org/lang/zh-CN/)）。
 
+## [v2.1.0] - 2026-12-31
+
+### 破坏性变更与升级指引
+
+- **两层正交分类体系与 Schema 升级（`src/taxonomy.ts`、`src/content.config.ts`）**：新增统一分类法定义文件 `src/taxonomy.ts`；文章 Frontmatter 新增必填字段 `category`（受控单选体裁，默认 6 项：`学习笔记`、`见闻纪要`、`工具评测`、`实践记录`、`日志随笔`、`优质转载`），并将 `tags` 由可选升级为必填非空数组（支持开放式发散标签与推荐核心主题锚点）。从 `v2.0.x` 升级的老用户需为已有文章补齐 `category` 与至少 1 个 `tags`，并可按需在 `src/taxonomy.ts` 中自定义体裁与核心主题列表。
+
+### 新增
+
+- **体裁 × 开放标签两层分类架构（`src/taxonomy.ts`）**：将「内容体裁（`category`）」与「主题标签（`tags`）」正交解耦——`category` 保持严格单选以确保全站列表元信息与检索体裁清晰一致，`tags` 支持自由发散具体技术、工具与概念，同时通过 `CORE_TAGS` 将高频核心主题锚定在侧栏前列并附带编者简介。
+- **搜索页三维分面与分区标签筛选**：`/search/` 与 `/search-index.json` 升级为「年份 × 体裁 × 多标签交集」三维实时动态分面计数；桌面端右栏与窄屏筛选抽屉均分区展示「核心主题」与可折叠「发散标签」，并新增实时标签搜索过滤框与 `?category=` URL 参数支持。
+- **标签页体裁快筛与相关标签导航**：`/tags/[tag]/` 新增页内体裁胶囊快筛、共现相关标签推荐、核心主题描述展示，以及支持实时筛选与长尾折叠的分区标签右栏。
+- **分类防腐检查与脚手架增强**：`pnpm check:posts` 新增分类法合规校验（体裁词误入标签报错、URL 保留字符拦截、大小写冲突与常用术语拼写提示，移除旧版孤立标签告警）；`pnpm new-post` 新增 `--category` 与逗号分隔多 `--tag` 参数及即时合法性校验。
+
+### 优化
+
+- **全站元数据、SEO 与订阅源统一接入 `category`**：首页时间线、文章卡片（`PostItem` / `PostMeta`）、首页日历筛选结果、文章页头体裁直达链接（`/search/?category=...`）、Pagefind `category` 过滤器、JSON-LD `articleSection` 以及 RSS / Atom 分类字段全部从「首标签占位」切换为正式的 `category` 字段。
+
+### 文档
+
+- 同步更新模板仓库 `README.md`、`AGENTS.md` 与示例文章（`hello-world.md`、`writing-guide.md`），提供精简通用的 `src/taxonomy.ts` 开箱预设并补充新分类体系与脚手架使用说明。
+
 ## [v2.0.4] - 2026-12-30
 
 ### 优化

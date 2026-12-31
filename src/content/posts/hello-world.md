@@ -2,9 +2,11 @@
 title: 欢迎使用 retypeset-zh：排版与扩展语法演示
 published: 2026-01-01
 description: 一篇精简的示例文章，展示 retypeset-zh 的中文字体排印、代码块、数学公式、Mermaid 图表与自定义提示框效果。
+category: 学习笔记
 tags:
-  - 示例
-  - 排版
+  - 设计排版
+  - Markdown
+  - Astro
 collection: getting-started
 collectionOrder: 1
 pin: 10
@@ -79,7 +81,7 @@ flowchart LR
 
 | 功能 | 实现方式 | 说明 |
 | --- | --- | --- |
-| 全文检索 | 静态索引 + Pagefind | 首屏 SSR 与静态元数据即时分面筛选，按需加载 Pagefind 全文搜索 |
+| 全文检索 | 静态索引 + Pagefind | 首屏 SSR 与静态元数据即时驱动年份/体裁/多标签分面筛选，按需加载 Pagefind 全文搜索 |
 | 合集导航 | Content Collections | 自动聚合章节目录与上下篇跳转 |
 | 分享卡片 | astro-og-canvas | 构建期自动为每篇文章生成 OG 图片 |
 | 图片优化 | WebP + 固有尺寸 | 构建期自动补齐宽高与懒加载，避免布局偏移 |

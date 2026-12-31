@@ -1,10 +1,12 @@
 ---
 title: 写作、合集与部署指南
 published: 2026-01-02
-description: 介绍如何新建文章、配置 Frontmatter、创建文章合集、格式化中英文间距以及部署到 GitHub Pages。
+description: 介绍如何新建文章、配置体裁与标签、创建文章合集、格式化中英文间距以及部署到 GitHub Pages。
+category: 实践记录
 tags:
-  - 示例
-  - 使用指南
+  - 效率工具
+  - 内容创作
+  - Astro
 collection: getting-started
 collectionOrder: 2
 toc: true
@@ -18,7 +20,7 @@ abbrlink: writing-guide
 所有文章存放在 `src/content/posts/` 目录下，推荐使用内置脚手架命令创建：
 
 ```bash
-pnpm new-post my-first-post
+pnpm new-post my-first-post --category 实践记录 --tag 效率工具,Astro
 ```
 
 Frontmatter 常用字段说明：
@@ -26,11 +28,14 @@ Frontmatter 常用字段说明：
 - `title`（必填）：文章标题，将渲染为页面 `<h1>`，因此**正文不要再写一级标题 `#`**
 - `published`（必填）：发布日期，格式 `YYYY-MM-DD`
 - `description`（必填）：一句话摘要，长度限制 `1~300` 字符，用于列表预览、SEO 与 OG 卡片
-- `tags`（可选）：标签数组，会自动聚合到搜索页与 `/tags/<标签>/`
+- `category`（必填）：内容体裁，单选且受控于 `src/taxonomy.ts`（默认提供 `学习笔记`、`见闻纪要`、`工具评测`、`实践记录`、`日志随笔`、`优质转载`）
+- `tags`（必填）：主题标签数组（至少 1 个），支持「核心主题锚点 + 自由发散标签」两层结构，自动聚合到搜索页分面与 `/tags/<标签>/`
 - `abbrlink`（可选）：自定义文章 URL 路径（仅限小写字母、数字和连字符）
 - `pin`（可选）：首页置顶权重（`0~99`，越大越靠前）
 - `draft`（可选）：设为 `true` 时仅在本地开发模式可见，生产构建自动忽略
 - `toc`（可选）：是否显示文章目录，默认跟随 `src/config.ts`
+
+你可以在 `src/taxonomy.ts` 中自由调整体裁列表、推荐核心主题（及其简介）与常用术语拼写提示。
 
 ---
 
@@ -60,7 +65,7 @@ pin: 0              # 合集页置顶权重（0-99）
 
 - **静态图片**：建议放在 `public/assets/images/` 下并转为 WebP 格式；构建时会自动注入固有宽高与懒加载属性，避免布局偏移。
 - **中英文间距格式化**：运行 `pnpm format-posts` 可一键修正全部文章的中英文标点与空格（脚本会自动保护链接 URL 不被破坏）。
-- **内容体检**：运行 `pnpm check:posts` 可自动检查站内断链、本地图片存在性与 WebP 格式、CJK 加粗标点陷阱及孤立标签。
+- **内容体检**：运行 `pnpm check:posts` 可自动检查体裁/标签合规（禁止体裁词误入标签、非法路径字符、大小写冲突与术语拼写提示）、站内断链、本地图片存在性与 WebP 格式，以及 CJK 加粗标点陷阱。
 
 ---
 
