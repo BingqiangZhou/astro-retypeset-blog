@@ -25,7 +25,7 @@ pnpm preview          # preview production build locally (includes Pagefind inde
 pnpm new-post <name>  # scaffold a post in src/content/posts/ (supports --category / --tag / --collection)
 pnpm format-posts     # fix CJK punctuation/spacing across src/content/**/*.md
 pnpm optimize-images  # smart hybrid WebP optimizer for public/assets/images/
-pnpm check:posts      # audit category/tags taxonomy, internal links, local images, and CJK bold traps
+pnpm check:posts      # audit taxonomy, description/H1, internal links, images, CJK bold traps (--strict / --orphans)
 pnpm lint             # ESLint (antfu config with Astro + UnoCSS)
 pnpm lint:fix         # ESLint with auto-fix
 ```
@@ -40,12 +40,14 @@ Both `pnpm dev` and `pnpm build` run `astro check`. A pre-commit hook runs
 - `src/content.config.ts` — Zod schemas for `posts`, `collections`, and `about`.
 - `astro.config.ts` — UnoCSS (Wind3), Sitemap, Pagefind, Shiki, and Remark/Rehype pipeline.
 - `src/ui.ts` — all Chinese UI strings.
-- `src/pages/index.astro` and `src/pages/home-feed/[page].json.ts` — server-renders the first 30
-  regular posts (`HOME_INITIAL`) in a vertical ink-spine timeline and streams remaining chunks (`HOME_CHUNK = 30`) on scroll (with `sessionStorage` + in-memory chunk cache restoration on Back navigation).
-- `src/pages/search-index.json.ts` — unified dictionary-and-tuple static metadata index shared in-memory across the homepage writing calendar (`TimelineCalendar.astro`), `/search/` infinite scroll & year/category/multi-tag facet filtering (SSR first 12 posts via `SEARCH_PAGE_SIZE`; Pagefind WASM loads on demand only when a keyword query is entered), and `/tags/[tag]/` chunked scrolling & long-tail rail expansion (SSR first 30 posts via `TAG_PAGE_SIZE`).
-- `src/scripts/` — modular client controllers (`search-controller.ts`, `tag-page.ts`).
+- `src/pages/index.astro` — server-renders the first 30 regular posts (`HOME_INITIAL`) in a vertical ink-spine timeline and streams remaining batches (`HOME_CHUNK = 30`) directly from the shared `/search-index.json` via `HomeInfiniteList.astro` (with `sessionStorage` + in-memory cache restoration on Back navigation).
+- `src/pages/search-index.json.ts` — unified dictionary-and-tuple static metadata index shared in-memory across homepage infinite scroll & writing calendar (`TimelineCalendar.astro`), `/search/` single-DOM responsive facet filtering & lazy long-tail tag hydration (SSR first 12 posts via `SEARCH_PAGE_SIZE`; Pagefind WASM loads on demand only when a keyword query is entered), and `/tags/[tag]/` core topic hub chunked scrolling (SSR first 30 posts via `TAG_PAGE_SIZE`, built strictly for `CORE_TAGS`; divergent tags route to `/search/?tag=<tag>` via `getTagHref()`).
+- `src/utils/knowledge-graph.ts` & `src/components/Widgets/RelatedAndBacklinks.astro` — zero-JS build-time inbound backlinks and IDF-weighted related posts rendered on every article page.
+- `src/pages/llms.txt.ts` & `src/pages/posts/[slug].md.ts` — Agent-native `/llms.txt` site map and clean raw Markdown twin per post, paired with `<link rel="alternate" type="text/markdown">` and one-click「复制 Markdown」.
+- `src/layouts/Layout.astro` — gates `ImageZoom` / `CodeCopyButton` behind `hasProse` and `MediaEmbed` behind build-time `hasMermaid`.
+- `src/scripts/` & `src/utils/post-card.ts` — modular client controllers (`search-controller.ts`, `tag-page.ts`) and shared ink-spine post card builder.
 - `src/pages/og/[...image].ts` — generates 8-bit palette PNG Open Graph cards (~75% smaller) with hash-based disk caching under `.astro/og-cache/`.
-- `src/utils/sticky-ui.ts` — shared client-side helpers for directional sticky-bar slots, `O(log N)` scroll-spy lookup, side-rail auto-scroll, local read tracking, and dialog focus management.
+- `src/utils/sticky-ui.ts` — shared client-side helpers for directional sticky-bar slots, `O(log N)` scroll-spy lookup, side-rail auto-scroll, local read tracking, long-form reading position resume, and dialog focus management.
 - **Do not add `transition:name` to list items (`PostItem.astro` / `PostList.astro`) or post titles/dates**:
   Astro inlines one ~2 KB `<style>` block per named element (bloating list HTML) and bitmap morphing distorts multi-line CJK titles. Page navigations use a single crisp `160ms` `root` View Transition (`src/styles/transition.css`), paired with `'hover'` prefetch and a lightweight `pointerdown` prefetch listener in `src/layouts/Layout.astro`.
 

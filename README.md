@@ -41,12 +41,12 @@
 
 - **水墨出版物极简排版（v2.0 全新重构）**：纯中文排印，内置亮色 / 暗色双色主题（oklch 单色暖调水墨体系）、`EarlySummer` + `STIX` 衬线/无衬线切换，以及桌面 `xl+`（1280px）三栏齐平布局（列表与索引页配备吸顶主栏与右侧导航栏，全站去冗余分割线，阅读与浏览界面干净通透），移动端与桌面端均完整展示文章及合集摘要
 - **首页竖向时间线与写作日历**：按年/月/日组织墨水脊线时间线，配备滚动推入式当前日期吸顶栏、懒加载月历 / 12 月选择器 / 365 天年度写作热力图、随机一天与 `?date=` / `?month=` 精确筛选
-- **沉浸阅读与单容器双标签目录**：极简文章页头（元信息 + 标签 + 合集目录原位切换）+ 右下角浮动操作区（窄屏常驻目录 / 阅读进度环回顶）+ 桌面 `xl+` 双标签右侧栏（文章目录 / 合集目录），窄屏复用为单容器抽屉，文末附同日时间线反链、全部文章入口与时间线/合集上下篇导航
-- **体系化合集（Collections）**：支持按「持续更新 / 已完结」分组与「状态 × 体裁」正交组合筛选；详情页提供本地已读标记、继续阅读、可折叠编者长说明、标题实时筛选、正倒序切换与同步右侧定位栏
-- **体裁 × 开放标签两层分类体系（v2.1+）**：在 `src/taxonomy.ts` 中统一维护受控单选「内容体裁（`category`）」与推荐「核心主题（`CORE_TAGS`）」，文章可自由组合任意发散标签；标签页支持首屏 SSR 30 篇分片加载、页内体裁快筛、相关标签推荐、分区右栏按需水合与低篇数薄标签自动 `noindex`
-- **单一共享索引 + Pagefind 三维分面全文检索**：首页日历、搜索页与标签页共用一份紧凑静态索引（`/search-index.json`）即时驱动无限滚动与「年份 × 体裁 × 多标签交集」动态计数筛选（右栏/抽屉分区展示核心主题与可折叠发散标签，内置标签过滤框），输入关键词时按需加载 Pagefind WASM 全文检索；支持相关性/最新排序、全站 `/` / `Cmd+K` 快捷键以及返回导航分页与滚动位置恢复
-- **出版物风格关于页**：支持 `lead` / `motto` 卷首引言、自动统计 4 栏写作账本、年度文章分布、建站刊记与邮箱一键复制
-- **轻量高性能、SEO 与无障碍**：首页分片无限滚动 + 统一 `160ms` `root` View Transition 与 `pointerdown` 预加载 + 字体 CSS 构建期按需剪枝 + PNG8 量化缓存 OG 卡片 + 智能混合 WebP 转换脚本（`pnpm optimize-images`）+ Shiki 双色高亮、KaTeX 公式、Mermaid 图表（点击放大可滚动）、中文深浅色 RSS/Atom 订阅页、`BlogPosting` / `BreadcrumbList` 结构化数据、跳至正文 Skip Link 与 CI 内容体检门禁（`pnpm check:posts --strict`）
+- **沉浸阅读与万字长文体验**：极简文章页头（元信息 + 标签 + 合集目录原位切换）+ 右下角浮动操作区（窄屏常驻目录 / 阅读进度环回顶）+ 桌面 `xl+` 双标签右侧栏（文章目录 / 合集目录，底部实时显示阅读进度与预计剩余时间），支持万字长文非侵入式断点续读、宽表格纯 CSS 横向滚动阴影、图片放大图注与旧技术评测静默时效提示
+- **构建期知识网络与体系化合集**：构建期零 JS 自动计算双向链接（「被以下文章引用」）与 IDF 加权相关文章推荐（「延伸阅读」）；合集支持状态筛选与排序、本地已读标记、继续阅读、可折叠编者长说明、标题实时筛选、正倒序切换与同步右侧定位栏
+- **体裁 × 开放标签两层分类体系**：在 `src/taxonomy.ts` 中统一维护受控单选「内容体裁（`category`）」与推荐「核心主题（`CORE_TAGS`）」，文章可自由组合任意发散标签；核心主题自动生成 `/tags/[tag]/` SEO 主题落地页（首屏 SSR 30 篇 + 页内体裁快筛 + 相关标签），发散标签直达 `/search/?tag=<tag>` 多维检索
+- **单一共享索引 + Pagefind 三维分面全文检索**：首页滚加载、写作日历、搜索页与标签页共用一份紧凑静态索引（`/search-index.json`）；搜索侧栏与移动抽屉合并为单一响应式面板，首屏仅 SSR 核心主题与头部发散标签、长尾按需懒水合，输入关键词时按需加载 Pagefind WASM 全文检索；支持相关性/最新排序、全站 `/` / `Cmd+K` 快捷键与后退状态恢复
+- **静谧出版物关于页**：支持 `lead` / `motto` 卷首引言、自动统计 4 栏写作账本、年度文章分布、建站刊记（含 RSS / Atom / `llms.txt` 入口）与邮箱一键复制
+- **AI 原生分发与轻量高性能**：内置 `/llms.txt` 知识地图、每篇文章纯净 `/posts/<slug>.md` 原文端点与一键「复制 Markdown」；统一 `160ms` `root` View Transition 与 `pointerdown` 预加载、按页按需挂载正文/公式/Mermaid 脚本、字体 CSS 构建期按需剪枝、PNG8 量化缓存 OG 卡片、智能混合 WebP 优化脚本（`pnpm optimize-images`）以及 CI 内容体检门禁（`pnpm check:posts --strict`）
 
 ## 快速开始
 
@@ -76,10 +76,10 @@ npx degit BingqiangZhou/astro-retypeset-blog my-blog
 
 **方式三：从 Releases 下载稳定版本压缩包**
 
-前往 [GitHub Releases](https://github.com/BingqiangZhou/astro-retypeset-blog/releases) 下载最新版本的 **`Source code (zip)`** 解压使用，或按指定版本号浅克隆（如 `v2.2.0`）：
+前往 [GitHub Releases](https://github.com/BingqiangZhou/astro-retypeset-blog/releases) 下载最新版本的 **`Source code (zip)`** 解压使用，或按指定版本号浅克隆（如 `v2.3.0`）：
 
 ```bash
-git clone -b v2.2.0 --depth 1 https://github.com/BingqiangZhou/astro-retypeset-blog.git my-blog
+git clone -b v2.3.0 --depth 1 https://github.com/BingqiangZhou/astro-retypeset-blog.git my-blog
 ```
 
 ### 2. 安装依赖并本地预览
@@ -115,7 +115,7 @@ pnpm dev
 | `pnpm new-post <文件名>` | 生成带标准 Frontmatter 的新文章（支持 `--category` / `--tag` / `--collection`） |
 | `pnpm format-posts` | 一键修正全部 Markdown 文章的中英文标点与空格 |
 | `pnpm optimize-images` | 智能混合 WebP 优化 `public/assets/images/` 静态配图并自动更新引用 |
-| `pnpm check:posts` | 体检全站文章体裁/标签合规、站内断链、图片完整/格式与 CJK 加粗陷阱 |
+| `pnpm check:posts` | 体检体裁/标签合规、摘要/H1、站内断链、图片完整/格式与 CJK 加粗陷阱（支持 `--strict` / `--orphans`） |
 | `pnpm lint` / `pnpm lint:fix` | 运行 ESLint 代码检查 / 自动修复 |
 
 ## 写作与合集
@@ -162,8 +162,7 @@ pnpm dev
 │   ├── assets/images/            # 静态配图目录（建议 WebP）
 │   ├── feeds/                    # RSS / Atom XSL 样式表
 │   ├── fonts/                    # 字体资源
-│   ├── icons/                    # Favicon 与 OG 卡片默认图/Logo
-│   └── sounds/                   # 主题切换按键音效
+│   └── icons/                    # Favicon 与 OG 卡片默认图/Logo
 ├── scripts/
 │   ├── new-post.ts               # 新建文章脚手架
 │   ├── format-posts.ts           # CJK 排版空格格式化
@@ -174,13 +173,13 @@ pnpm dev
 │   │   ├── posts/                # 博客文章（Markdown）
 │   │   ├── collections/          # 合集配置与简介
 │   │   └── about/                # 关于页内容
-│   ├── components/               # 页面组件与交互小部件
-│   ├── layouts/                  # 页面布局与 SEO / OG Head
-│   ├── pages/                    # 路由、首页分片/共享静态索引数据与 RSS/Atom/OG 端点
+│   ├── components/               # 页面组件与交互小部件（含反向链接与延伸阅读）
+│   ├── layouts/                  # 页面布局（按页门控正文/Mermaid 脚本）与 SEO / OG Head
+│   ├── pages/                    # 路由、共享静态索引、/llms.txt、/posts/[slug].md 与 RSS/Atom/OG 端点
 │   ├── plugins/                  # 自定义 Remark / Rehype 插件
 │   ├── scripts/                  # 搜索与标签页客户端控制器模块
 │   ├── styles/                   # 全局样式与排版样式
-│   ├── utils/                    # 内容查询、合集聚合与工具函数
+│   ├── utils/                    # 内容查询、合集聚合、构建期知识图谱与共享卡片工具
 │   ├── config.ts                 # 站点信息与主题配置
 │   ├── taxonomy.ts               # 内容体裁、核心主题与标签校验配置
 │   ├── content.config.ts         # 内容集合 Zod Schema

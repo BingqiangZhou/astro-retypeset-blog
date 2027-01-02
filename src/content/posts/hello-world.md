@@ -40,7 +40,7 @@ export function greet(name: string): string {
 
 ## 数学公式（KaTeX）
 
-支持行内公式 $E = mc^2$ 与块级公式（在 `src/config.ts` 中可通过 `global.katex` 开关）：
+支持行内公式 $E = mc^2$ 与块级公式（构建期自动检测并在含公式页面按需加载 KaTeX 样式）：
 
 $$
 \int_{-\infty}^{+\infty} e^{-x^2} \, dx = \sqrt{\pi}

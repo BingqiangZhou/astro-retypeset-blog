@@ -2,6 +2,45 @@
 
 本文件记录 **retypeset-zh** 主题的所有重要版本变更，格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与语义化版本规范（[SemVer](https://semver.org/lang/zh-CN/)）。
 
+## [v2.3.0] - 2027-01-02
+
+**第一性原理架构瘦身、知识网络闭环与 AI 时代原生分发版本**——清理零使用/历史遗留特性与双轨数据链路，为长文阅读与 Agent 时代补齐双向引用、相关阅读、`/llms.txt` 与原生 Markdown 端点。
+
+### 新增
+
+- **构建期知识图谱（0 KB 客户端 JS，`src/utils/knowledge-graph.ts`、`RelatedAndBacklinks.astro`）**：
+  - **反向链接（「被以下文章引用」）**：静态解析站内 `/posts/<slug>/` 引用并自动反向汇聚，优先突出跨合集与独立文章引用（超过 6 条原生 `<details>` 折叠）；
+  - **IDF 标签加权相关文章推荐（「延伸阅读」）**：综合发散标签逆文档频率权重、直接互链加权与体裁/时效微调，为每篇文章静态推荐 4 篇高相关延伸阅读（自动排除同合集上下篇重复项），彻底解决独立文章文末仅能跳无关日期相邻篇的问题。
+- **Agent-Native 原生分发层（`src/pages/llms.txt.ts`、`src/pages/posts/[slug].md.ts`）**：
+  - 按 `llmstxt.org` 规范生成全站知识地图 `/llms.txt`（含核心主题、合集总览与全部文章 `.md` 索引，并在关于页刊记中补入入口）；
+  - 为每篇已发布文章静态生成纯净 Markdown 原文孪生端点 `/posts/<slug>.md`（附简洁 YAML 头信息与 `# 标题`）；
+  - 文章页 `<head>` 注入 `<link rel="alternate" type="text/markdown">`，文末刊记区提供安静的一键「复制 Markdown」按钮（按需拉取并内存缓存）与「原文 .md ↗」入口。
+- **万字长文深度阅读体验升级**：
+  - **纯 CSS 宽表格横向滚动阴影提示**（`src/styles/markdown.css`）：零 JS 为 `.table-wrapper` 注入左右渐变墨影，移动端可滑表格一目了然；
+  - **TOC 实时阅读进度与预计剩余时间**（`TOC.astro`）：复用现有滚动监听在目录底部实时显示 `X%` 与 `约剩 N 分钟` / `已读完`；
+  - **图片放大图注**（`ImageZoom.astro`）：点击放大图片时在视口底部居中显示 `<figcaption>` 或 `alt` 图注；
+  - **长文非侵入式断点续读**（`sticky-ui.ts`、`posts/[slug].astro`）：对 `≥ 8 分钟` 长文按 LRU（上限 30 篇）记录滚动进度，回访时在文首展示可一键跳转或忽略的续读胶囊，绝不劫持滚动条；
+  - **快变技术旧文静默时效提示**：对发布/更新超过 365 天的 `工具评测` / `实践记录` 文章，在正文前展示克制的时效参考提示。
+- **内容体检增强（`scripts/check-posts.ts`）**：新增 `description` 缺失/超长（> 300 字符）预检、正文一级标题 `#` 误用告警、核心主题 `/tags/` 链接校验，以及可选 `--orphans` 标志扫描 `public/assets/` 中无引用的孤立静态资源。
+
+### 优化
+
+- **首页无限滚动统一复用 `/search-index.json`**：移除 `src/pages/home-feed/[page].json.ts` 构建期分片预渲染管线，首页首屏继续 SSR 前 30 篇，后续批次直接从会话共享的 `/search-index.json` 增量渲染，减少静态构建产物与多次网络请求；`PostMeta.astro` 与动态时间线中的体裁（`category`）升级为可点击跳转 `/search/?category=...` 的筛选链接。
+- **单 DOM 响应式搜索面板与长尾标签懒水合（`SearchRail.astro`、`search-controller.ts`）**：桌面右侧栏与移动筛选抽屉合并为单一响应式壳层（`.art-toc-shell`），首屏仅 SSR 核心主题与头部 12 个发散标签，长尾发散标签在展开、过滤或 URL 深链时从 `/search-index.json` 按需水合（`/search/index.html` 体积直降约 57%）；单选标签时顶部补齐编者导语与共现标签一键叠加筛选；抽取共享卡片构建器 `src/utils/post-card.ts` 供搜索页与标签页共用。
+- **标签页收敛为核心主题 Hub（`/tags/[tag]/`）**：`/tags/[tag]/` 仅对 `CORE_TAGS` 构建高质量 SEO 主题落地页，发散标签统一经 `getTagHref()` 路由至 `/search/?tag=<tag>`，消除大量低篇数薄标签页与 `astro.config.ts` 中手工扫描 frontmatter 的 `thinTagSet` 逻辑。
+- **正文与 Mermaid 脚本按页门控（`Layout.astro`、`rehype-katex-cjk-warning.mjs`）**：构建期同时探测 `hasMath` 与 `hasMermaid`，仅在含正文页面挂载 `ImageZoom` / `CodeCopyButton`，仅在真正包含 Mermaid 图表的页面挂载 `MediaEmbed`（零无效内联脚本进入首页、搜索、标签与 404 页）。
+- **关于页与合集索引页精简**：关于页移除过度复杂的吸顶推入顶栏与右侧轨滚动监听（回归静谧静态排版并保持与左侧栏顶距齐平）；合集索引页移除仅桌面端可见的「专题连载 / 持续栏目」冗余第二维筛选，统一双端体验。
+
+### 移除与升级指引
+
+- **移除主题切换按键音效**：删除 `src/components/Widgets/SoundEffect.astro` 与 `public/sounds/tap_01..05.wav`（消除全站每个 HTML 页面内联的 Web Audio 脚本）。
+- **移除未使用的 `:::gallery` 横向画廊语法**：清理 `remark-container-directives.mjs`、`rehype-image-processor.mjs`、`MediaEmbed.astro` 与 `extension.css` 中的相关逻辑。
+- **移除冗余组件与数据端点**：删除 `src/pages/home-feed/[page].json.ts`、`src/components/Widgets/AboutBar.astro` 与 `src/components/Widgets/AboutRail.astro`。
+- **精简配置与类型（升级请同步清理）**：
+  - `src/config.ts` 移除 `global.dateFormat`（纯中文单语站全站统一 `YYYY-MM-DD`）与失效开关 `global.katex`（KaTeX 已由构建期 `hasMath` 自动按页加载）；
+  - `src/taxonomy.ts` 移除不再需要的 `MIN_INDEXED_TAG_POSTS`；
+  - `src/types/global.d.ts` 移除未使用的 `@unocss/preset-attributify` 与 `webkitAudioContext` 声明。
+
 ## [v2.2.0] - 2027-01-02
 
 ### 新增
