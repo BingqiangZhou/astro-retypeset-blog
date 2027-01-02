@@ -24,6 +24,7 @@ pnpm build            # astro check + astro build
 pnpm preview          # preview production build locally (includes Pagefind index)
 pnpm new-post <name>  # scaffold a post in src/content/posts/ (supports --category / --tag / --collection)
 pnpm format-posts     # fix CJK punctuation/spacing across src/content/**/*.md
+pnpm optimize-images  # smart hybrid WebP optimizer for public/assets/images/
 pnpm check:posts      # audit category/tags taxonomy, internal links, local images, and CJK bold traps
 pnpm lint             # ESLint (antfu config with Astro + UnoCSS)
 pnpm lint:fix         # ESLint with auto-fix
@@ -39,9 +40,11 @@ Both `pnpm dev` and `pnpm build` run `astro check`. A pre-commit hook runs
 - `src/content.config.ts` — Zod schemas for `posts`, `collections`, and `about`.
 - `astro.config.ts` — UnoCSS (Wind3), Sitemap, Pagefind, Shiki, and Remark/Rehype pipeline.
 - `src/ui.ts` — all Chinese UI strings.
-- `src/pages/index.astro`, `src/pages/home-feed/[page].json.ts`, and `src/pages/timeline-index.json.ts` — server-renders the first 30
-  regular posts (`HOME_INITIAL`) in a vertical ink-spine timeline, streams remaining chunks (`HOME_CHUNK = 30`) on scroll (with `sessionStorage` + in-memory chunk cache restoration on Back navigation), and serves a lazy calendar/heatmap metadata index.
-- `src/pages/search/index.astro` and `src/pages/search-index.json.ts` — server-renders the first 12 posts (`SEARCH_PAGE_SIZE` in `src/utils/search-index.ts`) for instant paint and serves a compact static metadata index for infinite scroll and year/category/multi-tag facet filtering without waiting on Pagefind WASM (Pagefind loads on demand only when a keyword query is entered).
+- `src/pages/index.astro` and `src/pages/home-feed/[page].json.ts` — server-renders the first 30
+  regular posts (`HOME_INITIAL`) in a vertical ink-spine timeline and streams remaining chunks (`HOME_CHUNK = 30`) on scroll (with `sessionStorage` + in-memory chunk cache restoration on Back navigation).
+- `src/pages/search-index.json.ts` — unified dictionary-and-tuple static metadata index shared in-memory across the homepage writing calendar (`TimelineCalendar.astro`), `/search/` infinite scroll & year/category/multi-tag facet filtering (SSR first 12 posts via `SEARCH_PAGE_SIZE`; Pagefind WASM loads on demand only when a keyword query is entered), and `/tags/[tag]/` chunked scrolling & long-tail rail expansion (SSR first 30 posts via `TAG_PAGE_SIZE`).
+- `src/scripts/` — modular client controllers (`search-controller.ts`, `tag-page.ts`).
+- `src/pages/og/[...image].ts` — generates 8-bit palette PNG Open Graph cards (~75% smaller) with hash-based disk caching under `.astro/og-cache/`.
 - `src/utils/sticky-ui.ts` — shared client-side helpers for directional sticky-bar slots, `O(log N)` scroll-spy lookup, side-rail auto-scroll, local read tracking, and dialog focus management.
 - **Do not add `transition:name` to list items (`PostItem.astro` / `PostList.astro`) or post titles/dates**:
   Astro inlines one ~2 KB `<style>` block per named element (bloating list HTML) and bitmap morphing distorts multi-line CJK titles. Page navigations use a single crisp `160ms` `root` View Transition (`src/styles/transition.css`), paired with `'hover'` prefetch and a lightweight `pointerdown` prefetch listener in `src/layouts/Layout.astro`.
@@ -58,8 +61,8 @@ Both `pnpm dev` and `pnpm build` run `astro check`. A pre-commit hook runs
   - Posts referencing a non-existent collection will fail the build intentionally.
 - **About (`src/content/about/about.md`)**:
   - Optional frontmatter: `lead` (opening statement) and `motto` (italic epigraph). Mailto links in the body are automatically enhanced with a one-click copy button.
-- **Images**: Store static post images under `public/assets/images/` (WebP recommended).
-  `src/plugins/rehype-image-processor.mjs` injects intrinsic `width`/`height`, `decoding="async"`, and lazy loading at build time to prevent layout shifts.
+- **Images**: Store static post images under `public/assets/images/` (hybrid WebP recommended — run `pnpm optimize-images` to keep crisp screenshots lossless and encode photos/illustrations at `q=85`).
+  `src/plugins/rehype-image-processor.mjs` injects intrinsic `width`/`height`, `decoding="async"`, and lazy loading at build time to prevent layout shifts, and strips a leading `_` from `![_alt]` when skipping `<figcaption>`.
 
 ## Troubleshooting
 

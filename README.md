@@ -43,10 +43,10 @@
 - **首页竖向时间线与写作日历**：按年/月/日组织墨水脊线时间线，配备滚动推入式当前日期吸顶栏、懒加载月历 / 12 月选择器 / 365 天年度写作热力图、随机一天与 `?date=` / `?month=` 精确筛选
 - **沉浸阅读与单容器双标签目录**：极简文章页头（元信息 + 标签 + 合集目录原位切换）+ 右下角浮动操作区（窄屏常驻目录 / 阅读进度环回顶）+ 桌面 `xl+` 双标签右侧栏（文章目录 / 合集目录），窄屏复用为单容器抽屉，文末附同日时间线反链、全部文章入口与时间线/合集上下篇导航
 - **体系化合集（Collections）**：支持按「持续更新 / 已完结」分组与「状态 × 体裁」正交组合筛选；详情页提供本地已读标记、继续阅读、可折叠编者长说明、标题实时筛选、正倒序切换与同步右侧定位栏
-- **体裁 × 开放标签两层分类体系（v2.1 新增）**：在 `src/taxonomy.ts` 中统一维护受控单选「内容体裁（`category`）」与推荐「核心主题（`CORE_TAGS`）」，文章可自由组合任意发散标签；标签页支持页内体裁快筛、相关标签推荐与分区右栏实时过滤
-- **静态索引 + Pagefind 三维分面全文检索**：搜索页首屏 SSR 直出并通过紧凑静态索引（`/search-index.json`）即时驱动无限滚动与「年份 × 体裁 × 多标签交集」动态计数筛选（右栏/抽屉分区展示核心主题与可折叠发散标签，内置标签过滤框），输入关键词时按需加载 Pagefind WASM 全文检索；支持相关性/最新排序、全站 `/` / `Cmd+K` 快捷键以及返回导航分页与滚动位置恢复
+- **体裁 × 开放标签两层分类体系（v2.1+）**：在 `src/taxonomy.ts` 中统一维护受控单选「内容体裁（`category`）」与推荐「核心主题（`CORE_TAGS`）」，文章可自由组合任意发散标签；标签页支持首屏 SSR 30 篇分片加载、页内体裁快筛、相关标签推荐、分区右栏按需水合与低篇数薄标签自动 `noindex`
+- **单一共享索引 + Pagefind 三维分面全文检索**：首页日历、搜索页与标签页共用一份紧凑静态索引（`/search-index.json`）即时驱动无限滚动与「年份 × 体裁 × 多标签交集」动态计数筛选（右栏/抽屉分区展示核心主题与可折叠发散标签，内置标签过滤框），输入关键词时按需加载 Pagefind WASM 全文检索；支持相关性/最新排序、全站 `/` / `Cmd+K` 快捷键以及返回导航分页与滚动位置恢复
 - **出版物风格关于页**：支持 `lead` / `motto` 卷首引言、自动统计 4 栏写作账本、年度文章分布、建站刊记与邮箱一键复制
-- **轻量高性能与工程化**：首页分片无限滚动 + 统一 `160ms` `root` View Transition 与 `pointerdown` 预加载 + WebP 图片自动补齐固有宽高与懒加载 + Shiki 双色高亮、KaTeX 公式、Mermaid 图表（点击放大）、独立表格滚动、标题锚点复制、中英文精读时长统计、OG 分享卡片、RSS/Atom/Sitemap 及内容体检脚本（`pnpm check:posts`）
+- **轻量高性能、SEO 与无障碍**：首页分片无限滚动 + 统一 `160ms` `root` View Transition 与 `pointerdown` 预加载 + 字体 CSS 构建期按需剪枝 + PNG8 量化缓存 OG 卡片 + 智能混合 WebP 转换脚本（`pnpm optimize-images`）+ Shiki 双色高亮、KaTeX 公式、Mermaid 图表（点击放大可滚动）、中文深浅色 RSS/Atom 订阅页、`BlogPosting` / `BreadcrumbList` 结构化数据、跳至正文 Skip Link 与 CI 内容体检门禁（`pnpm check:posts --strict`）
 
 ## 快速开始
 
@@ -76,10 +76,10 @@ npx degit BingqiangZhou/astro-retypeset-blog my-blog
 
 **方式三：从 Releases 下载稳定版本压缩包**
 
-前往 [GitHub Releases](https://github.com/BingqiangZhou/astro-retypeset-blog/releases) 下载最新版本的 **`Source code (zip)`** 解压使用，或按指定版本号浅克隆（如 `v2.1.0`）：
+前往 [GitHub Releases](https://github.com/BingqiangZhou/astro-retypeset-blog/releases) 下载最新版本的 **`Source code (zip)`** 解压使用，或按指定版本号浅克隆（如 `v2.2.0`）：
 
 ```bash
-git clone -b v2.1.0 --depth 1 https://github.com/BingqiangZhou/astro-retypeset-blog.git my-blog
+git clone -b v2.2.0 --depth 1 https://github.com/BingqiangZhou/astro-retypeset-blog.git my-blog
 ```
 
 ### 2. 安装依赖并本地预览
@@ -114,6 +114,7 @@ pnpm dev
 | `pnpm preview` | 本地预览生产构建结果（含 Pagefind 搜索） |
 | `pnpm new-post <文件名>` | 生成带标准 Frontmatter 的新文章（支持 `--category` / `--tag` / `--collection`） |
 | `pnpm format-posts` | 一键修正全部 Markdown 文章的中英文标点与空格 |
+| `pnpm optimize-images` | 智能混合 WebP 优化 `public/assets/images/` 静态配图并自动更新引用 |
 | `pnpm check:posts` | 体检全站文章体裁/标签合规、站内断链、图片完整/格式与 CJK 加粗陷阱 |
 | `pnpm lint` / `pnpm lint:fix` | 运行 ESLint 代码检查 / 自动修复 |
 
@@ -166,6 +167,7 @@ pnpm dev
 ├── scripts/
 │   ├── new-post.ts               # 新建文章脚手架
 │   ├── format-posts.ts           # CJK 排版空格格式化
+│   ├── optimize-images.ts        # 智能混合 WebP 配图优化
 │   └── check-posts.ts            # 文章断链与内容体检
 ├── src/
 │   ├── content/
@@ -174,8 +176,9 @@ pnpm dev
 │   │   └── about/                # 关于页内容
 │   ├── components/               # 页面组件与交互小部件
 │   ├── layouts/                  # 页面布局与 SEO / OG Head
-│   ├── pages/                    # 路由、首页分片/时间线/搜索索引数据与 RSS/Atom/OG 端点
+│   ├── pages/                    # 路由、首页分片/共享静态索引数据与 RSS/Atom/OG 端点
 │   ├── plugins/                  # 自定义 Remark / Rehype 插件
+│   ├── scripts/                  # 搜索与标签页客户端控制器模块
 │   ├── styles/                   # 全局样式与排版样式
 │   ├── utils/                    # 内容查询、合集聚合与工具函数
 │   ├── config.ts                 # 站点信息与主题配置

@@ -2,6 +2,39 @@
 
 本文件记录 **retypeset-zh** 主题的所有重要版本变更，格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与语义化版本规范（[SemVer](https://semver.org/lang/zh-CN/)）。
 
+## [v2.2.0] - 2027-01-02
+
+### 新增
+
+- **智能混合 WebP 图片优化脚本（`scripts/optimize-images.ts` / `pnpm optimize-images`）**：自动对比静态 PNG/JPG/JPEG 与超大无损静态 WebP 的无损/有损（`quality: 85, smartSubsample: true`）编码结果，在保护 UI 截图与图表清晰度的同时避免摄影图/AI 插画转无损 WebP 体积反膨胀，并自动更新 Markdown 中的图片路径引用（跳过多帧动图 WebP）。
+- **OG 卡片 PNG8 量化与哈希增量缓存（`src/pages/og/[...image].ts`）**：使用 `sharp` 将 `astro-og-canvas` 输出的 32-bit PNG 压缩为 8-bit 调色板 PNG（体积降低约 75%），并按文章标题、摘要与 Logo 指纹缓存至 `.astro/og-cache/`，自动复用 CI 的 `.astro` 缓存，二次构建路由生成提速约 9 倍。
+- **结构化数据扩展与薄标签 SEO 治理（`Head.astro`、`astro.config.ts`、`src/taxonomy.ts`）**：
+  - 为文章页 `BlogPosting` 补充 `wordCount`、`timeRequired`、`publisher` 以及 `og:image:width/height/type/alt`；
+  - 新增文章页、合集页、标签页与关于页的 `BreadcrumbList`、`CollectionPage` 及 `ProfilePage` JSON-LD；
+  - 在 `src/taxonomy.ts` 新增 `MIN_INDEXED_TAG_POSTS`（默认 `3`），对不足该篇数的非核心发散标签页自动输出 `<meta name="robots" content="noindex, follow">`，并在 Sitemap 中过滤 `/search/` 与薄标签页。
+- **CI 内容规范门禁（`.github/workflows/deploy.yml`）**：构建工作流新增 `pnpm check:posts --strict` 校验步骤，合入前自动拦截失效内链、缺失本地资源、分类标签违规与 CJK 加粗断层。
+
+### 优化
+
+- **单一共享静态索引（移除 `/timeline-index.json`）**：在 `/search-index.json` 的字典压缩元组中追加 `minutes` 与 `pinned` 字段，并提供会话级内存共享加载器 `loadSharedSearchIndex`，首页写作日历、搜索页与标签页共用同一份静态索引，跨页切换零重复拉取（总索引体积减少约 50%）。
+- **消除长合集与高频标签页的 $O(N^2)$ HTML 膨胀**：
+  - `CollectionNav.astro` 移除文末重复的全量章节列表，改为联动右侧/抽屉 TOC 面板的「展开合集目录」按钮与合集主页入口；
+  - `TOC.astro` 对超过 30 篇的长连载合集实行居中 30 篇窗口化渲染（前后附完整合集入口），彻底将单篇 HTML 开销封顶为 $O(1)$；
+  - `/tags/[tag]/` 改为首屏 SSR 前 30 篇（`TAG_PAGE_SIZE`）+ 复用 `/search-index.json` 滚动渐进加载，右侧标签栏仅 SSR 核心主题与头部发散标签，长尾标签展开或输入过滤时按需水合，大幅压缩标签页构建体积。
+- **`serif` 模式构建期字体 CSS 自动剪枝（`astro.config.ts`）**：生产构建时自动扫描全站源码与内容实际使用的非 ASCII 码点，剔除全站零命中的 `EarlySummer` `@font-face` 分片声明（如未使用的假名与生僻字块），同时保持开发热更新与模板通用性。
+- **RSS / Atom 订阅体验全面中文化**：重绘 `public/feeds/rss-style.xsl` 与 `public/feeds/atom-style.xsl` 为中文出版物风格并支持系统深色模式；`src/utils/feed.ts` 规范 `language: 'zh-CN'`、附带 OG 封面图，并将 Mermaid 源码块替换为「前往原文查看交互流程图」提示。
+- **无障碍（a11y）与阅读交互细节**：
+  - `Layout.astro` 新增键盘可见的「跳至正文」Skip Link 与 `#main-content`；
+  - `Navbar.astro` 为激活栏目补齐 `aria-current="page"`；`Header.astro` 副标题改为 `<p>`，规范首页、搜索页与 404 页标题大纲层级（无跳级 `h1 → h2`）；
+  - `global.css` 新增克制的全局 `:focus-visible` 焦点环；
+  - `ImageZoom.astro` 增强 Mermaid 流程图放大查看器，支持关闭按钮与点击切换「适配视口 / 100% 原始尺寸可滚动」视图；
+  - `rehype-image-processor.mjs` 在跳过 `![_说明]` 图注的同时自动剥离 `<img alt>` 的前导下划线，保留干净无障碍文本。
+- **客户端脚本模块化与依赖精简**：抽离 `src/scripts/search-controller.ts`、`src/scripts/tag-page.ts` 与 `src/utils/clipboard.ts`（含非 HTTPS 预览环境复制兜底）；移除未使用的 `reading-time` 依赖并完善 `tsconfig.json` 排除目录。
+
+### 修复
+
+- **HTML / JSON-LD 安全转义**：`Head.astro` 序列化 JSON-LD 时转义 `<` 为 `\u003c`，防止标题或摘要含 `</script>` 破坏 DOM；`remark-container-directives.mjs` 对自定义提示框与折叠块标题执行 HTML 实体转义。
+
 ## [v2.1.0] - 2026-12-31
 
 ### 破坏性变更与升级指引
